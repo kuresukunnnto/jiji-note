@@ -2,8 +2,9 @@
 {
 const $=id=>document.getElementById(id);
 const KEY="wmap-prefs";
-let prefs={layout:"auto",theme:"auto",text:"normal"};
+let prefs={layout:"auto",theme:"auto",text:"normal",chap:"on"};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem(KEY)||"{}"));}catch(e){}
+window.WM_PREFS=prefs;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(prefs));}catch(e){}};
 
 /* mobileMQ をスマホ用モードに合わせる（パネルの開き方などがこれを見ている） */
@@ -66,6 +67,9 @@ bg.innerHTML=`<div class="msheet" role="dialog" aria-modal="true" aria-labelledb
 <p class="hint">「自動」は画面の幅で切り替えます。スマホ用は、地図を広く使って、ボタンを大きく押しやすくした配置です。</p>
 <h4>色</h4>
 <div class="mseg" data-k="theme"><button data-v="auto">端末に合わせる</button><button data-v="light">ライト</button><button data-v="dark">ダーク</button></div>
+<h4>章の案内カード</h4>
+<div class="mseg" data-k="chap"><button data-v="on">表示する</button><button data-v="off">表示しない</button></div>
+<p class="hint">時代が変わったときに出る「第○章」のカードです。</p>
 <div data-only="m"><h4>文字の大きさ（スマホ用）</h4>
 <div class="mseg" data-k="text"><button data-v="normal">ふつう</button><button data-v="big">大きめ</button></div></div>
 <div data-only="m"><h4>表示する出来事・地域</h4><div class="mfilters" id="mfilters"></div></div>

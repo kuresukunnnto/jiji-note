@@ -96,6 +96,7 @@ const toast=document.createElement("div");toast.className="chap-toast";toast.hid
 $("mapwrap").appendChild(toast);
 function showToast(c){
   if(window.QZ&&QZ.on)return;
+  if(window.WM_PREFS&&WM_PREFS.chap==="off")return;
   if(mobileMQ.matches&&panel.classList.contains("open"))return;
   toast.innerHTML=`<div class="k">第${c[0]}章</div><h4>${H_(c[1])}</h4><p>${H_(c[4])}</p><div class="a"><button class="btn" data-x>閉じる</button><button class="btn primary" data-o>年表で見る</button></div>`;
   toast.hidden=false;toast.classList.remove("show");void toast.offsetWidth;toast.classList.add("show");
@@ -270,6 +271,7 @@ body.addEventListener("click",ev=>{
 });
 window.addEventListener("resize",()=>{if(!ov.hidden)drawChr(false);});
 window.openChr=openChr;
+window.CHRONO={LANES,areaAt,nameAt,fmtArea,chapOf};
 
 booted=true;lastChap=chapOf(displayYear())[0];
 update();
