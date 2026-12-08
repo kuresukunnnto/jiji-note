@@ -240,7 +240,7 @@ function drawChr(resetScroll){
   if(resetScroll&&focusLane==null)body.scrollTop=0;
 }
 function yearAtX(px){if(!geo)return null;const {s,e,PADL,PADR,W}=geo;const f=Math.max(0,Math.min(1,(px-PADL)/(W-PADL-PADR)));let y=Math.round(s+f*(e-s));if(y===0)y=1;return y;}
-function setYear(y){pinY=y;setP(y2p(y));sel=null;update();drawChr(false);}
+function setYear(y){stopPlay();pinY=y;setP(y2p(y));sel=null;update();drawChr(false);}
 /* 目盛りをなぞって年を動かす */
 const axEl=$("chraxis");let scrub=false;
 axEl.addEventListener("pointerdown",ev=>{scrub=true;axEl.setPointerCapture(ev.pointerId);const r=axEl.getBoundingClientRect();setYear(yearAtX(ev.clientX-r.left));tip.hidden=true;});

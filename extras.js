@@ -72,7 +72,7 @@ zb.innerHTML=`<svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16M7 8h10M7 16h10" 
 document.querySelector(".zoom").appendChild(zb);zb.addEventListener("click",()=>cmpCard.hidden?openCompare():(CMP=null,drawCompare(),cmpCard.hidden=true));
 
 /* ---------- 国の一生を再生 ---------- */
-let life=null;
+let life=null,lifeStopAt=0;
 function laneFor(t){const C=window.CHRONO;if(!C||!t)return null;const n=t.n,s=t.sov;
   return C.LANES.find(L=>L.n===s)||C.LANES.find(L=>L.n===n)||C.LANES.find(L=>L.lb.some(b=>b[1]===n))||null;}
 function lifeRange(L){let s=null,e=null;for(let j=0;j<L.ys.length;j++){if(L.vs[j]>0){if(s==null)s=L.ys[j];e=j+1<L.ys.length?L.ys[j+1]:2026;}}return s==null?null:[Math.max(-3000,s),Math.min(2026,e)];}
@@ -91,17 +91,20 @@ window.renderInfo=renderInfo=function(){
   <button class="btn primary life-go" data-life="${r[0]},${r[1]}">${life?"再生を止める":`この国の歴史を再生（${fmtYear(r[0])}〜${r[1]>=2026?"現在":fmtYear(r[1])}）`}</button></section>`);
 };
 pbody.addEventListener("click",e=>{const b=e.target.closest("[data-life]");if(!b)return;
-  if(life){stopLife();renderPanel();return;}
+  if(life){stopLife();renderPanel();return;}if(performance.now()-lifeStopAt<600)return;
   const [s,t]=b.dataset.life.split(",").map(Number);startLife(s,t);});
 function startLife(s,e){
   stopPlay();const keep=sel;const span=e-s;const dur=Math.min(22000,Math.max(8000,span*25));const t0=performance.now();
-  life={raf:0,keep};
-  const step=now=>{const f=Math.min(1,(now-t0)/dur);let y=Math.round(s+(e-s)*f);if(y===0)y=1;pinY=y;setP(y2p(y));sel=keep;update();
-    if(f<1&&life)life.raf=requestAnimationFrame(step);else{life=null;renderPanel();}};
-  life.raf=requestAnimationFrame(step);renderPanel();
+  const me={raf:0,keep};life=me;
+  const step=now=>{if(life!==me)return;const f=Math.min(1,(now-t0)/dur);let y=Math.round(s+(e-s)*f);if(y===0)y=1;pinY=y;setP(y2p(y));sel=keep;update();
+    if(life!==me)return;if(f<1)me.raf=requestAnimationFrame(step);else{life=null;renderPanel();}};
+  me.raf=requestAnimationFrame(step);renderPanel();
 }
-function stopLife(){if(life){cancelAnimationFrame(life.raf);life=null;}}
-["prev","next","play"].forEach(id=>{const b=$(id);if(b)b.addEventListener("click",stopLife,true);});
+function stopLife(){if(life){cancelAnimationFrame(life.raf);life=null;return true;}return false;}
+window.stopLife=stopLife;
+/* 再生中はボタンが毎コマ描き直されるので、押した瞬間に止める */
+pbody.addEventListener("pointerdown",e=>{if(life&&e.target.closest("[data-life]")){e.preventDefault();lifeStopAt=performance.now();stopLife();renderPanel();}},true);
+
 
 /* ---------- 人物レイヤー ---------- */
 let peopleOn=true;
@@ -138,3 +141,5 @@ if("serviceWorker" in navigator&&location.protocol==="https:"&&!/claude|anthropi
 }
 drawPeople();
 }
+/* 国の歴史を再生中に▶︎/⏸を押したら、止めるだけにする */
+(function(){const pb=document.getElementById("play");if(pb)pb.addEventListener("click",e=>{if(stopLife()){e.stopImmediatePropagation();e.preventDefault();renderPanel();}},true);})();
