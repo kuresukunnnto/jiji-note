@@ -38,7 +38,9 @@ yf.addEventListener("submit",()=>setTimeout(closeYr,0));
 document.addEventListener("pointerdown",e=>{if(yf.classList.contains("pop")&&!yf.contains(e.target)&&!myr.contains(e.target)&&!e.target.closest(".stamp"))closeYr();});
 ml.addEventListener("click",()=>$("listchip").click());
 const syncDock=()=>{const y=displayYear();$("myrv").textContent=fmtYear(y);$("mlc").textContent=$("lcount").textContent;
-  document.documentElement.style.setProperty("--dock-h",document.querySelector(".timeline").offsetHeight+"px");};
+};
+{const tlEl=document.querySelector(".timeline");const setH=()=>document.documentElement.style.setProperty("--dock-h",tlEl.offsetHeight+"px");setH();
+ if(window.ResizeObserver)new ResizeObserver(setH).observe(tlEl);else window.addEventListener("resize",setH);}
 const _upd=update;window.update=update=function(...a){const r=_upd.apply(this,a);try{syncDock();}catch(e){}return r;};
 const _lu=window.lightUpdate;if(_lu)window.lightUpdate=function(){_lu();try{syncDock();}catch(e){}};
 

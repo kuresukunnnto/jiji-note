@@ -95,12 +95,12 @@ pbody.addEventListener("click",e=>{const b=e.target.closest("[data-life]");if(!b
   const [s,t]=b.dataset.life.split(",").map(Number);startLife(s,t);});
 function startLife(s,e){
   stopPlay();const keep=sel;const span=e-s;const dur=Math.min(22000,Math.max(8000,span*25));const t0=performance.now();
-  const me={raf:0,keep};life=me;try{lastHeavy=-1e9;lastFrameT=0;frameGap=16;}catch(_){}
+  const me={raf:0,keep};life=me;svg.classList.add("playing");try{lastHeavy=-1e9;lastFrameT=0;frameGap=16;}catch(_){}
   const step=now=>{if(life!==me)return;const f=Math.min(1,(now-t0)/dur);let y=Math.round(s+(e-s)*f);if(y===0)y=1;pinY=y;setP(y2p(y));sel=keep;if(f>=1||typeof playUpdate!=="function")update();else playUpdate(now);
-    if(life!==me)return;if(f<1)me.raf=requestAnimationFrame(step);else{life=null;renderPanel();}};
+    if(life!==me)return;if(f<1)me.raf=requestAnimationFrame(step);else{life=null;svg.classList.remove("playing");renderPanel();}};
   me.raf=requestAnimationFrame(step);renderPanel();
 }
-function stopLife(){if(life){cancelAnimationFrame(life.raf);life=null;return true;}return false;}
+function stopLife(){if(life){cancelAnimationFrame(life.raf);life=null;svg.classList.remove("playing");return true;}return false;}
 window.stopLife=stopLife;
 /* 再生中はボタンが毎コマ描き直されるので、押した瞬間に止める */
 pbody.addEventListener("pointerdown",e=>{if(life&&e.target.closest("[data-life]")){e.preventDefault();lifeStopAt=performance.now();stopLife();renderPanel();}},true);
