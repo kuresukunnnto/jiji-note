@@ -40,6 +40,7 @@ ml.addEventListener("click",()=>$("listchip").click());
 const syncDock=()=>{const y=displayYear();$("myrv").textContent=fmtYear(y);$("mlc").textContent=$("lcount").textContent;
   document.documentElement.style.setProperty("--dock-h",document.querySelector(".timeline").offsetHeight+"px");};
 const _upd=update;window.update=update=function(...a){const r=_upd.apply(this,a);try{syncDock();}catch(e){}return r;};
+const _lu=window.lightUpdate;if(_lu)window.lightUpdate=function(){_lu();try{syncDock();}catch(e){}};
 
 /* ---- 出来事パネル：引っぱって高さを変える（閉じる／半分／全体） ---- */
 const SNAP=[0.55,0.92];
