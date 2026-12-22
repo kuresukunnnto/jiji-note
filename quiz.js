@@ -11,11 +11,15 @@ const reduceMo=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(_){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(_){}}};
 
 /* ---- 範囲（地域）の判定 ---- */
-const RG={nord:"北欧",west:"西欧",cent:"中欧",iber:"イベリア",ital:"イタリア",balk:"バルカン・ギリシャ",east:"東欧・ロシア",me:"中東・北アフリカ",af:"アフリカ",ca:"中央アジア",in:"南アジア"};
+const RG={nord:"北欧",west:"西欧",cent:"中欧",iber:"イベリア",ital:"イタリア",balk:"バルカン・ギリシャ",east:"東欧・ロシア",me:"中東・北アフリカ",af:"アフリカ",ca:"中央アジア",in:"南アジア",ea:"東アジア",se:"東南アジア",oc:"オセアニア",sb:"シベリア"};
 const EUROPE=["nord","west","cent","iber","ital","balk","east"];
-const RGBOX={nord:[-24,54,32,71],west:[-11,42,8.5,60],cent:[5.8,45.5,24.2,55],iber:[-10,36,4.4,44],ital:[6.5,36.5,19,47.2],balk:[13.3,34.8,30.2,48.4],east:[19.5,44,60,66],me:[-10,12,62,42],af:[21,3,52,22.5],ca:[46,35,80,52],in:[60,5,92,37]};
+const RGBOX={nord:[-24,54,32,71],west:[-11,42,8.5,60],cent:[5.8,45.5,24.2,55],iber:[-10,36,4.4,44],ital:[6.5,36.5,19,47.2],balk:[13.3,34.8,30.2,48.4],east:[19.5,44,60,66],me:[-10,12,62,42],af:[21,3,52,22.5],ca:[46,35,80,52],in:[60,5,92,37],ea:[88,18,146,50],se:[92,-11,132,28],oc:[112,-47,214,24],sb:[60,42,180,72]};
 function westLim(la){if(la<44.2)return 7.55;if(la<45.9)return 6.9;if(la<47.56)return 6.1+(la-46.2)*0.6;if(la<48.97)return 7.55+(la-47.56)*0.46;if(la<49.5)return 6.9;if(la<51)return 6.3;if(la<51.9)return 6.1;if(la<52.4)return 6.8;if(la<53.6)return 7.1;return 5;}
 function regionOf(lo,la){
+  if(lo>=190||(lo>=141&&la<23.5)||(lo>=112&&la<-10.8)||(lo>=130.9&&la<12))return "oc";
+  if((lo>=92.3&&la<21.5&&!(lo>108.4&&lo<111.4&&la>18))||(lo>=94.5&&lo<98.4&&la<26)||(lo>=102&&lo<107.6&&la<22.9))return "se";
+  if((lo>=60.5&&la>=55)||(lo>=88&&la>=51.6)||(lo>=130.9&&lo<139.6&&la>=42.7)||(lo>=134.8&&la>=46))return "sb";
+  if(lo>=97||(lo>=88.8&&la>=28.1&&la<36.9)||(lo>=88&&la>=43))return "ea";
   if(lo>=60.5&&la<36.9)return "in";
   if((lo>=52.5&&la>=36.6&&la<55)||(lo>=60&&la>=36.9))return "ca";
   if(la<22.5&&lo>=21&&lo<=52&&(la<12.4||lo<38.5+(22.5-la)*0.33))return "af";
@@ -434,7 +438,7 @@ function renderSetup(){
   qp.classList.remove("mini");qp.classList.add("tall");QZ.q=null;drawOverlay();setHL(null);svg.classList.remove("qz-hide");document.body.classList.remove("qz-tapping");
   const pc=poolCount();
   let h=`<h3>世界史・地理クイズ</h3><p class="qz-lead">地図の地名を隠して出題します。答えると地図に名前が戻ります。地図タップ問題は、地図を動かして答えの場所をタップします。</p>`;
-  h+=`<div class="qz-sec">出題範囲<span class="qa"><button data-rq="eu">ヨーロッパ全域</button><button data-rq="all">全部</button></span></div><div class="qz-chips">${Object.entries(RG).map(([k,n])=>chipBtn(cfg.reg.includes(k),`data-reg="${k}"`,n)).join("")}</div>`;
+  h+=`<div class="qz-sec">出題範囲<span class="qa"><button data-rq="eu">ヨーロッパ</button><button data-rq="as">アジア・オセアニア</button><button data-rq="all">全部</button></span></div><div class="qz-chips">${Object.entries(RG).map(([k,n])=>chipBtn(cfg.reg.includes(k),`data-reg="${k}"`,n)).join("")}</div>`;
   h+=`<div class="qz-sec">時代<span class="qa"><button data-eq="all">すべて</button></span></div><div class="qz-chips">${ERA_N.map((n,i)=>chipBtn(cfg.era.includes(i),`data-era="${i}"`,n)).join("")}</div>`;
   ["歴史","地理","論述"].forEach(gr=>{h+=`<div class="qz-sec">ジャンル：${gr}${gr!=="論述"?`<span class="qa"><button data-gq="${gr}">すべて</button><button data-gx="${gr}">外す</button></span>`:""}</div><div class="qz-chips">${GEN.filter(g=>g.g===gr).map(g=>chipBtn(cfg.gen.includes(g.k),`data-gen="${g.k}"`,`${g.n}<small>${pc.c[g.k]||0}</small>`)).join("")}</div>`;});
   h+=`<div class="qz-sec">回答のしかた</div><div class="qz-seg">${[["mc","4択"],["mix","ミックス"],["tap","地図タップ"]].map(([k,n])=>`<button aria-pressed="${cfg.mode===k}" data-mode="${k}">${n}</button>`).join("")}</div>`;
@@ -466,7 +470,7 @@ $("qzclose").addEventListener("click",exit);
 $("qzgrab").addEventListener("click",()=>{if(qp.classList.contains("mini"))qp.classList.remove("mini");else if(QZ.q&&QZ.q.kind==="tap")qp.classList.add("mini");else qp.classList.toggle("tall");});
 qb.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(d.reg){toggle(cfg.reg,d.reg);saveCfg();renderSetup();return;}
-  if(d.rq){cfg.reg=d.rq==="eu"?EUROPE.slice():Object.keys(RG);saveCfg();renderSetup();return;}
+  if(d.rq){cfg.reg=d.rq==="eu"?EUROPE.slice():d.rq==="as"?["ea","se","oc","sb","in","ca"]:Object.keys(RG);saveCfg();renderSetup();return;}
   if(d.era!=null){toggle(cfg.era,+d.era);cfg.era.sort();saveCfg();renderSetup();return;}
   if(d.eq){cfg.era=[0,1,2,3,4];saveCfg();renderSetup();return;}
   if(d.gen){toggle(cfg.gen,d.gen);saveCfg();renderSetup();return;}

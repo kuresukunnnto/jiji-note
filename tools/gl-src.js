@@ -18,7 +18,7 @@ async function mapDecode(buf){
   for(let i=0;i<nA;i++){let x=px=px+z(),y=py=py+z();AP[k++]=x;AP[k++]=y;for(let j=AO[i]+1;j<AO[i+1];j++){x+=z();y+=z();AP[k++]=x;AP[k++]=y;}}
   const A=new Int32Array(nA),B=new Int32Array(nA);q=at.ab;let pa=0;
   for(let i=0;i<nA;i++){const a=pa+z(),b=pa+z();A[i]=a;B[i]=b;if(a>=0)pa=a;else if(b>=0)pa=b;}
-  const V=new Int16Array(h.nV*2),VG=new Uint16Array(h.nV),GV=new Uint32Array(nG+1),BB=new Int16Array(nG*4);q=at.gr;let pr=0,v=0;
+  const V=new Int16Array(h.nV*2),VG=new Uint32Array(h.nV),GV=new Uint32Array(nG+1),BB=new Int16Array(nG*4);q=at.gr;let pr=0,v=0;
   for(let g=0;g<nG;g++){let nr=u(),x0=32767,y0=32767,x1=-32768,y1=-32768;
     while(nr--){let n=u();while(n--){const c=u(),d=c>>>1;const i=pr=pr+((d&1)?-(d>>>1):(d>>>1));const s=AO[i],e=AO[i+1]-1;
       if(c&1){for(let j=e;j>s;j--){const x=AP[2*j],y=AP[2*j+1];V[2*v]=x;V[2*v+1]=y;VG[v++]=g;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}}
@@ -28,7 +28,7 @@ async function mapDecode(buf){
   for(let g=0;g<nG;g++){let n=u()*3,l=0,ar=0;const b=GV[g];for(let i=0;i<n;i+=3){const a0=b+(l+=z()),a1=b+(l+=z()),a2=b+(l+=z());IX[t++]=a0;IX[t++]=a1;IX[t++]=a2;
       ar+=Math.abs((V[2*a1]-V[2*a0])*(V[2*a2+1]-V[2*a0+1])-(V[2*a2]-V[2*a0])*(V[2*a1+1]-V[2*a0+1]))/2;}GI[g+1]=t;AR[g]=ar;}
   const LP=new Int16Array(nG*2);q=at.gl;px=py=0;for(let g=0;g<nG;g++){LP[2*g]=px+=z();LP[2*g+1]=py+=z();}
-  const TI=new Uint16Array(nG);q=at.ti;for(let g=0;g<nG;g++)TI[g]=u();
+  const TI=new Uint32Array(nG);q=at.ti;for(let g=0;g<nG;g++)TI[g]=u();
   const TO=new Uint32Array(h.nU+1),TY=new Uint16Array(h.nUT),TW=new Int16Array(h.nUT);q=at.tu;k=0;
   for(let i=0;i<h.nU;i++){let n=u(),y=0;while(n--){TY[k]=y+=u();TW[k++]=u()-1;}TO[i+1]=k;}
   return {nG,nA,nU:h.nU,SEA:h.SEA,N:h.N,SV:h.SV,ST:h.ST,EN:h.EN,S:h.S,Y:h.Y,AO,AP,A,B,V,VG,GV,BB,IX,GI,AR,LP,TI,TO,TY,TW};
@@ -109,7 +109,7 @@ function readTheme(){dark=isDark();const s=getComputedStyle(document.documentEle
 let BP=null;
 function buildBase(){/* 海岸線・湖・川・経緯線 */
   if(!BP){BP={land:parsePath(BASE.land),lakes:parsePath(BASE.lakes),riv:parsePath(BASE.rivers),m:{vs:[],ix:[]},k:{vs:[],ix:[]}};meshRings(BP.land,BP.m.vs,BP.m.ix);meshRings(BP.lakes,BP.k.vs,BP.k.ix);
-    BP.gr=[];for(let lo=-20;lo<=100;lo+=10)BP.gr.push([prj(lo,-3),prj(lo,75)]);for(let la=0;la<=70;la+=10)BP.gr.push([prj(-26,la),prj(101,la)]);}
+    BP.gr=[];for(let lo=-20;lo<=210;lo+=10)BP.gr.push([prj(lo,-49),prj(lo,75)]);for(let la=-40;la<=70;la+=10)BP.gr.push([prj(-26,la),prj(214,la)]);}
   if(!base.land){base.land=meshSet(BP.m.vs,BP.m.ix);base.lakes=meshSet(BP.k.vs,BP.k.ix);for(const k of ["gr","riv","coast","lakeL"])base[k]=lineSet();}
   const L=(set,list,c,w,cl)=>{const b=new LB(8192),k=pack(c,w);list.forEach(p=>b.poly(p,k,cl));b.up(set);};
   L(base.gr,BP.gr,C.grat,1,false);L(base.riv,BP.riv,C.river,.95,false);L(base.coast,BP.land,C.coast,.95,true);L(base.lakeL,BP.lakes,C.coast,.6,true);needBase=false;}
@@ -120,7 +120,7 @@ function gpuInit(){
   if(D)gpuData();}
 function gpuData(){
   const vao=P.cells=gl.createVertexArray();gl.bindVertexArray(vao);buf(gl.ARRAY_BUFFER,D.V);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.SHORT,false,0,0);
-  buf(gl.ARRAY_BUFFER,D.VG);gl.enableVertexAttribArray(1);gl.vertexAttribIPointer(1,1,gl.UNSIGNED_SHORT,0,0);buf(gl.ELEMENT_ARRAY_BUFFER,D.IX);gl.bindVertexArray(null);
+  buf(gl.ARRAY_BUFFER,D.VG);gl.enableVertexAttribArray(1);gl.vertexAttribIPointer(1,1,gl.UNSIGNED_INT,0,0);buf(gl.ELEMENT_ARRAY_BUFFER,D.IX);gl.bindVertexArray(null);
   P.th=Math.ceil(D.nG/256);P.tx=[0,1].map(()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,256,P.th);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);return t;});
   P.pzi=gl.createVertexArray();gl.bindVertexArray(P.pzi);gl.bindBuffer(gl.ARRAY_BUFFER,buf(gl.ARRAY_BUFFER,D.V));gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.SHORT,false,0,0);P.pzb=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,P.pzb);gl.vertexAttrib4f(2,0,0,0,1);gl.bindVertexArray(null);P.pzn=0;
   slice=-1;fadeOn=false;mix=1;if(M.y!=null){const y=M.y;M.y=null;M.year(y,true,true);}if(show.modern)M.modern(true);if(focName)M.focus(focName,true);}

@@ -27,6 +27,7 @@ const groups=ga.map((L,g)=>{
   let lp=[0,0];if(outs.length){const p=outs[0].r.pts;let A=0,cx=0,cy=0;for(let i=0,j=p.length-1;i<p.length;j=i++){const f=p[j][0]*p[i][1]-p[i][0]*p[j][1];A+=f;cx+=(p[j][0]+p[i][0])*f;cy+=(p[j][1]+p[i][1])*f;}lp=A?[cx/(3*A),cy/(3*A)]:p[0];
     if(!inside(lp,p)){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;p.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);});let bd=1e18,bp=p[0];for(let i=1;i<12;i++)for(let j=1;j<12;j++){const q=[x0+(x1-x0)*i/12,y0+(y1-y0)*j/12];if(inside(q,p)){const d=(q[0]-lp[0])**2+(q[1]-lp[1])**2;if(d<bd){bd=d;bp=q;}}}lp=bp;}}
   return {g,refs,tris,area,lp:lp.map(Math.round),nv:base};});
+if(process.env.DUMP)fs.writeFileSync(process.env.DUMP,JSON.stringify(groups.map(o=>[o.area,o.lp[0],-o.lp[1]])));
 // 描く範囲を絞れるよう、近い土地どうしを並べる
 const T=800;const tile=o=>Math.floor((o.lp[1]+14000)/T)*64+Math.floor((o.lp[0]+3000)/T);
 groups.sort((a,b)=>tile(a)-tile(b)||a.g-b.g);const nw=new Int32Array(nG);groups.forEach((o,i)=>nw[o.g]=i);
