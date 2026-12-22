@@ -59,7 +59,7 @@ layout(location=0) in vec2 p;layout(location=2) in vec4 col;uniform vec2 S,O,R;u
 void main(){c=mix(col,u,useU);w=p;vec2 q=(p*S+O)/R*2.-1.;gl_Position=vec4(q.x,-q.y,0,1);}`;
 const FS_FLAT=`#version 300 es
 precision highp float;in vec4 c;in vec2 w;uniform float tex;uniform vec4 rc;uniform sampler2D T;out vec4 o;
-void main(){if(tex>.5){o=texture(T,(w-rc.xy)/(rc.zw-rc.xy));}else o=vec4(c.rgb*c.a,c.a);}`;
+void main(){if(tex>1.5)o=vec4(vec3(mix(.5,texture(T,(w-rc.xy)/(rc.zw-rc.xy)).r,c.r)),1);else if(tex>.5){o=texture(T,(w-rc.xy)/(rc.zw-rc.xy));}else o=vec4(c.rgb*c.a,c.a);}`;
 
 function hsl(h,s,l){h=((h%360)+360)%360;s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return [f(0),f(8),f(4)].map(v=>Math.round(v*255));}
 function hex(s){s=s.trim().replace("#","");if(s.length===3)s=[...s].map(c=>c+c).join("");return [0,2,4].map(i=>parseInt(s.slice(i,i+2),16)||0);}
@@ -80,7 +80,7 @@ function meshRings(rings,vs,ix){
 const M={on:false,ready:false,own:null,y:null,stats:{}};
 let gl,cv,P={},D=null,dark=false,C={},needBase=true,raf=0,view={K:1,TX:0,TY:0,W:1,H:1},dpr=1;
 let base={},bord={n:0},foc={n:0},mod={n:0},pz={n:0},pzl={n:0},pzg={n:0},relT=null,relRc=null;
-let colA,colB,colS,mix=1,fadeT=0,fadeOn=false,show={terr:true,rivers:true,rel:false,modern:false};
+let colA,colB,colS,mix=1,fadeT=0,fadeOn=false,show={terr:true,rivers:true,rel:false,modern:false,relief:false};
 let uOwn,pos,slice=-1,palette=null,pzNow=null,cmpOwn=null,cmpY=null,items=null,chunks=[];
 const FADE=240,reduce=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
 
@@ -131,7 +131,7 @@ M.init=(wrap,before)=>{
     gl=cv.getContext("webgl2",{antialias:true,stencil:true,depth:false,alpha:false,powerPreference:"high-performance"});if(!gl)throw new Error("no webgl2");
     gpuInit();M.on=true;
     cv.addEventListener("webglcontextlost",e=>{e.preventDefault();M.lost=true;cancelAnimationFrame(raf);raf=0;});
-    cv.addEventListener("webglcontextrestored",()=>{M.lost=false;P={};pzCols="";gpuInit();M.req();if(M.onrestore)M.onrestore();});
+    cv.addEventListener("webglcontextrestored",()=>{M.lost=false;P={};pzCols="";RT.forEach(t=>{t.st=0;t.x=t.q=null;});rBusy=0;gpuInit();M.req();if(M.onrestore)M.onrestore();});
   }catch(e){console.warn("GPU描画を使えません",e);if(cv)cv.remove();M.on=false;}
   return M.on;};
 
@@ -234,6 +234,35 @@ M.rel=(img,rc)=>{if(M.lost)return;if(!img){show.rel=false;M.req();return;}show.r
   freeSet(P.rq);const [x0,y0,x1,y1]=rc;P.rq=meshSet([x0,y0,x1,y0,x1,y1,x0,y1],[0,1,2,0,2,3]);M.req();};
 M.relRect=()=>relRc;
 
+/* ---------- 地形の起伏（陰影の画像を、見えている所だけ読み込んで重ねる） ---------- */
+const RT=[{n:"all",r:[-2600,-13000,21400,5600]},{n:"col",r:[-2600,-13000,21400,5600]}];
+for(let j=0;j<3;j++)for(let i=0;i<4;i++)RT.push({n:"s"+j+i,r:[-2600+6000*i,-13000+6200*j,3400+6000*i,-6800+6200*j]});
+let rBusy=0,rTimer=0,rUse=0;
+function rWant(){const s=view.K/100,x0=-view.TX/s,y0=-view.TY/s,x1=x0+view.W/s,y1=y0+view.H/s,fine=view.K*dpr>9.5;
+  return RT.filter((t,i)=>i===0||(i===1?!show.terr&&!show.rel:fine&&t.r[0]<x1&&t.r[2]>x0&&t.r[1]<y1&&t.r[3]>y0));}
+function rLoad(){rTimer=0;if(!M.on||M.lost||!show.relief)return;for(const t of rWant()){if(t.st||rBusy>1)continue;t.st=1;rBusy++;
+    fetch("relief/"+t.n+".webp?v="+(M.reliefV||1)).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{colorSpaceConversion:"none"})).then(im=>{rBusy--;if(M.lost){t.st=0;return;}
+      const x=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,x);const c=t.n==="col";gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+      gl.texImage2D(gl.TEXTURE_2D,0,c?gl.RGBA8:gl.R8,c?gl.RGBA:gl.RED,gl.UNSIGNED_BYTE,im);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);im.close&&im.close();gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
+      t.x=x;t.st=2;t.t0=performance.now();t.u=++rUse;
+      const L=RT.filter(q=>q.st===2&&q.n[0]==="s"&&q!==t);if(L.length>7){const w=new Set(rWant());const o=L.filter(q=>!w.has(q)).sort((q,z)=>q.u-z.u)[0];if(o){gl.deleteTexture(o.x);o.st=0;o.x=null;}}
+      M.req();rSoon(60);}).catch(()=>{rBusy--;t.st=3;setTimeout(()=>{if(t.st===3)t.st=0;},20000);rSoon(400);});}}
+/* 指を動かしている間は読み込まず、止まってから */
+function rSoon(ms){if(!show.relief)return;clearTimeout(rTimer);rTimer=setTimeout(rLoad,ms==null?260:ms);}
+function drawRelief(ok){
+  const w=rWant(),now=performance.now();let more=false;if(w.some(t=>!t.st))rSoon();
+  const map=!show.terr&&!show.rel;
+  const quad=t=>t.q||(t.q=meshSet([t.r[0],t.r[1],t.r[2],t.r[1],t.r[2],t.r[3],t.r[0],t.r[3]],[0,1,2,0,2,3]));
+  gl.uniform1i(P.flat.u.T,0);gl.activeTexture(gl.TEXTURE0);
+  if(map){const t=RT[1];if(t.st===2){gl.uniform1f(P.flat.u.tex,1);gl.uniform4f(P.flat.u.rc,...t.r);gl.bindTexture(gl.TEXTURE_2D,t.x);flat(quad(t));if(dark){gl.uniform1f(P.flat.u.tex,0);gl.uniform1f(P.flat.u.useU,1);gl.uniform4f(P.flat.u.u,.05,.07,.1,.55);gl.bindVertexArray(t.q.vao);gl.drawElements(gl.TRIANGLES,6,gl.UNSIGNED_INT,0);}}}
+  gl.uniform1f(P.flat.u.tex,2);gl.blendFunc(gl.DST_COLOR,gl.SRC_COLOR);
+  const z=Math.max(0,Math.min(1,(view.K-14)/40)),al=map?1.02-.34*z:dark?.95-.25*z:.78-.3*z,A=RT[0];
+  const put=(t,q)=>{const f=t===A||A.st!==2?(reduce()?1:Math.min(1,(now-t.t0)/300)):1;if(f<1)more=true;t.u=++rUse;gl.uniform4f(P.flat.u.rc,...t.r);gl.bindTexture(gl.TEXTURE_2D,t.x);flat(quad(q),[255*al*f,0,0]);};
+  const F=w.filter(t=>t.n[0]==="s");
+  if(F.length)F.forEach(t=>{if(t.st===2)put(t,t);else if(A.st===2)put(A,t);});else if(A.st===2)put(A,A);
+  gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(P.flat.u.tex,0);if(more)M.req();}
+
 /* ---------- 描く ---------- */
 /* 端末が追いつかないときだけ、下地の細かさを一段ずつ下げる */
 let cap=3,pf=[],pl=0;
@@ -267,6 +296,7 @@ M.draw=()=>{
     if(P.pzn&&pz.n){gl.stencilMask(2);gl.stencilFunc(gl.EQUAL,3,1);gl.stencilOp(gl.KEEP,gl.KEEP,gl.REPLACE);gl.colorMask(false,false,false,false);use(P.flat);gl.bindVertexArray(P.pzi);gl.drawElements(gl.TRIANGLES,P.pzn,gl.UNSIGNED_INT,0);gl.colorMask(true,true,true,true);
       gl.stencilOp(gl.KEEP,gl.KEEP,gl.KEEP);gl.stencilFunc(gl.EQUAL,3,3);gl.uniform1f(P.flat.u.tex,0);flat(pz);use(P.line);lines(pzl);gl.stencilFunc(gl.EQUAL,1,1);}
   }
+  if(show.relief){use(P.flat);drawRelief(ok);}
   use(P.line);if(ok&&show.terr)lines(bord);if(show.modern)lines(mod,[5,4]);
   gl.disable(gl.STENCIL_TEST);use(P.flat);gl.uniform1f(P.flat.u.tex,0);flat(base.lakes,C.sea);use(P.line);lines(base.lakeL);if(show.rivers)lines(base.riv);lines(base.coast);
   if(foc.n){gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.EQUAL,foc.st,foc.st);lines(foc,[7,4]);gl.disable(gl.STENCIL_TEST);}

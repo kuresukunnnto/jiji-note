@@ -112,6 +112,22 @@ for k in range(nE):
         o=int(fin[i,k]);o=OI[o] if o>=0 else -1
         if o!=p:t+=[y,o];p=o
     T.append(t)
+# 中世以後に、昔の民族名が残ってしまう所を直す
+_g=json.load(open('/home/claude/build/ga_w.json'))
+_ix=lambda n,st:next((i for i in range(len(N)) if N[i]==n and ST[i]==st),None)
+_sa=_ix('サーミ人','ppl');_in=add('@S:イヌイット','イヌイット','イヌイット','ppl');_fx=0
+for k in range(min(len(_g),nW)):
+    t=T[k];lo=_g[k][1]/100;la=(2*math.atan(math.exp(_g[k][2]/100*math.pi/180))-math.pi/2)*180/math.pi
+    if la<40:continue
+    for i in range(0,len(t),2):
+        o=t[i+1];e=t[i+2] if i+2<len(t) else 2025
+        if o>=0 and lo<-17 and la>67 and ST[o]=='ppl' and t[i]<2025:t[i+1]=_in;_fx+=1;continue
+        if o<0 or ST[o]!='ppl' or N[o] not in('ゲルマン人','スラヴ人','ケルト人','諸部族') or t[i]>=2025:continue
+        if lo<-17 and la>67:t[i+1]=_in;_fx+=1
+        elif lo>4 and la>63 and lo<32:t[i+1]=_sa;_fx+=1
+        elif lo<-1.5 and la>55.2 and 1000<t[i]<1660:t[i+1]=_ix('スコットランド王国','');_fx+=1
+        elif t[i]>=1100 and i>=2 and t[i-1]>=0 and ST[t[i-1]]!='ppl' and e-t[i]<=160:t[i+1]=t[i-1];_fx+=1
+print('old names fixed',_fx)
 DU={}
 for i in range(len(N)):DU.setdefault((N[i],SV[i],ST[i]),i)
 for k,t in enumerate(T):

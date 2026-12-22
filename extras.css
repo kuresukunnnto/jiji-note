@@ -53,3 +53,6 @@ body.qz-on .ppl-layer,body.qz-on .ppl-card,body.qz-on .cmp-card{display:none}
 
 .ovbox{position:absolute;inset:0;pointer-events:none;z-index:2;will-change:transform}
 .ovbox .ppl-card{pointer-events:auto}
+
+.ppl-card .pp-m{color:var(--ink-2);font-size:12.5px;border-top:1px dashed var(--line);padding-top:6px}
+.ppl-card .pp-b{margin-top:8px;min-height:36px;padding:0 14px}

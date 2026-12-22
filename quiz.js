@@ -333,7 +333,7 @@ function makeQ(){
     if(q){q.g=g;used.add(q.key);return q;}dead.add(g);rot=rot.filter(x=>x!==g);if(dead.size>=cfg.gen.length)return null;}
   return null;}
 function setupMap(q){
-  layers.trade=false;layers.move=false;layers.rel=false;layers.cap=false;layers.bat=false;layers.terr=true;layers.lines=true;
+  layers.topo=false;layers.trade=false;layers.move=false;layers.rel=false;layers.cap=false;layers.bat=false;layers.terr=true;layers.lines=true;
   if(q.year!=null)setYear(q.year);
   svg.classList.toggle("qz-hide",q.kind!=="essay");
   setHL(q.hl,q.kind==="tap"?"ghost":"");

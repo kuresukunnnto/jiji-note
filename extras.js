@@ -123,6 +123,7 @@ function drawPeople(){
   if(k!==pKey){pKey=k;pLayer.innerHTML=alive.map(([p,i])=>`<button class="ppl" data-pp="${i}" aria-label="${H_(p[0])}（${fmtYear(p[1])}〜${fmtYear(p[2])}）"><i>${H_(p[0].slice(0,1))}</i><span>${H_(p[0])}</span></button>`).join("");if(!alive.some(a=>String(a[1])===pCard.dataset.pp))pCard.hidden=true;}
   placePeople();
 }
+window.peopleBoxes=()=>peopleOn&&!(window.QZ&&QZ.on)?[...pLayer.children].map(b=>{const p=PEOPLE[+b.dataset.pp],[x,z]=toScreen(p[3],p[4]);const a=x+(b._x||0),c=z+(b._y||0);return [a-2,c-2,a+(b.classList.contains('mini')?22:26+p[0].length*11),c+22];}):[];
 function tagBoxes(){/* 出来事の札の場所（人物の名前と重ねないため） */
   const out=[];marks.querySelectorAll(".ptag>rect").forEach(r=>{const g=r.closest("[data-lon]"),w=+r.getAttribute("width")||(r.nextSibling?r.nextSibling.textContent.length*12+16:0);if(!g||!w)return;const [x,y]=toScreen(+g.dataset.lon,+g.dataset.lat);const m=/translate\(([-\d.]+)[ ,]+([-\d.]+)/.exec(r.parentNode.getAttribute("transform")||"");
     out.push([x+(m?+m[1]:0),y+(m?+m[2]:0)-14,w,26]);});return out;}
@@ -142,8 +143,8 @@ function placePeople(){
   if(!pCard.hidden){const p=PEOPLE[+pCard.dataset.pp];const [x,y]=toScreen(p[3],p[4]);pCard.style.transform=`translate(${Math.max(8,Math.min(W-268,x-120)).toFixed(0)}px,${(y+16+pCard.offsetHeight>H-8?Math.max(8,y-26-pCard.offsetHeight):Math.max(8,y+16)).toFixed(0)}px)`;}
 }
 pLayer.addEventListener("click",e=>{const b=e.target.closest("[data-pp]");if(!b)return;const p=PEOPLE[+b.dataset.pp];
-  pCard.dataset.pp=b.dataset.pp;pCard.innerHTML=`<button class="iconbtn" data-x aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b>${H_(p[0])}</b><small>${fmtYear(p[1])}〜${fmtYear(p[2])}</small><p>${H_(p[5])}</p>`;pCard.hidden=false;placePeople();});
-pCard.addEventListener("click",e=>{if(e.target.closest("[data-x]"))pCard.hidden=true;});
+  pCard.dataset.pp=b.dataset.pp;pCard.innerHTML=`<button class="iconbtn" data-x aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b>${H_(p[0])}</b><small>${fmtYear(p[1])}〜${fmtYear(p[2])}</small><p>${H_(p[5])}</p>${window.descOf&&descOf("pp",p[0])?`<p class="pp-m">${H_(descOf("pp",p[0]))}</p>`:""}<button class="btn pp-b" data-more>くわしく</button>`;pCard.hidden=false;placePeople();});
+pCard.addEventListener("click",e=>{if(e.target.closest("[data-x]"))pCard.hidden=true;else if(e.target.closest("[data-more]")){sel={info:{person:+pCard.dataset.pp}};pCard.hidden=true;update();panel.classList.add("open");pbody.scrollTop=0;}});
 
 /* ---------- 画面の更新に合わせる ---------- */
 window.onQuickView=()=>{pLayer.querySelectorAll(".ppl").forEach(b=>{if(b.style.display==="none"||b._x==null)return;const p=PEOPLE[+b.dataset.pp];const [x,y]=toScreen(p[3],p[4]);b.style.transform=`translate(${(x+b._x).toFixed(1)}px,${(y+b._y).toFixed(1)}px)`;});};
@@ -153,7 +154,7 @@ const _av=applyView;window.applyView=applyView=function(...a){const r=_av.apply(
 /* ---------- アプリ化（ホーム画面に追加・オフライン） ---------- */
 if("serviceWorker" in navigator&&location.protocol==="https:"&&!/claude|anthropic/.test(location.hostname)){
   window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").then(()=>navigator.serviceWorker.ready).then(r=>setTimeout(()=>{
-    const u=[...document.querySelectorAll('script[src],link[href]')].map(n=>n.src||n.href).concat(MAPGL.on?[new URL("map.bin"+(document.querySelector('script[src^="gl.js"]').src.match(/\?.*$/)||[""])[0],location.href).href]:[]).filter(h=>h.startsWith(location.origin)).concat(location.href.split(/[?#]/)[0]);
+    const u=[...document.querySelectorAll('script[src],link[href]')].map(n=>n.src||n.href).concat(MAPGL.on?[new URL("map.bin"+(document.querySelector('script[src^="gl.js"]').src.match(/\?.*$/)||[""])[0],location.href).href]:[]).filter(h=>h.startsWith(location.origin)).concat(MAPGL.on?["all","col","s00","s01","s02","s03","s10","s11","s12","s13","s20","s21","s22","s23"].map(n=>new URL("relief/"+n+".webp?v=1",location.href).href):[],[new URL("desc.js"+(document.querySelector('script[src^="topo.js"]').src.match(/\?.*$/)||[""])[0],location.href).href]).concat(location.href.split(/[?#]/)[0]);
     r.active&&r.active.postMessage({keep:[...new Set(u)]});},6000)).catch(()=>{});});
 }
 drawPeople();
