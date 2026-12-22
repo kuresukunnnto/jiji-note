@@ -11,7 +11,7 @@ const reduceMo=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(_){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(_){}}};
 
 /* ---- 範囲（地域）の判定 ---- */
-const RG={nord:"北欧",west:"西欧",cent:"中欧",iber:"イベリア",ital:"イタリア",balk:"バルカン・ギリシャ",east:"東欧・ロシア",me:"中東・北アフリカ",af:"アフリカ北東部",ca:"中央アジア",in:"南アジア"};
+const RG={nord:"北欧",west:"西欧",cent:"中欧",iber:"イベリア",ital:"イタリア",balk:"バルカン・ギリシャ",east:"東欧・ロシア",me:"中東・北アフリカ",af:"アフリカ",ca:"中央アジア",in:"南アジア"};
 const EUROPE=["nord","west","cent","iber","ital","balk","east"];
 const RGBOX={nord:[-24,54,32,71],west:[-11,42,8.5,60],cent:[5.8,45.5,24.2,55],iber:[-10,36,4.4,44],ital:[6.5,36.5,19,47.2],balk:[13.3,34.8,30.2,48.4],east:[19.5,44,60,66],me:[-10,12,62,42],af:[21,3,52,22.5],ca:[46,35,80,52],in:[60,5,92,37]};
 function westLim(la){if(la<44.2)return 7.55;if(la<45.9)return 6.9;if(la<47.56)return 6.1+(la-46.2)*0.6;if(la<48.97)return 7.55+(la-47.56)*0.46;if(la<49.5)return 6.9;if(la<51)return 6.3;if(la<51.9)return 6.1;if(la<52.4)return 6.8;if(la<53.6)return 7.1;return 5;}

@@ -18,6 +18,7 @@ function fmtArea(a){/* a = 千km² */const man=a*1000/10000;return man>=100?Math
 const laneColor=(n,ppl)=>ppl?"var(--ink-3)":(isDark()?`hsl(${hueOf(n)} 45% 62%)`:`hsl(${hueOf(n)} 50% 46%)`);
 
 /* ---- 見出し ---- */
+EV.forEach(e=>{if(!HL[e.t])HL[e.t]=e.d.split("。")[0];});
 const _itemHTML=itemHTML;
 window.itemHTML=itemHTML=function(e){
   const h=HL[e.t];

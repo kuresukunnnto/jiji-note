@@ -43,3 +43,10 @@ html[data-theme=dark] .ppl span{color:#f0c890}
 .ppl-card .iconbtn{position:absolute;right:4px;top:4px;width:32px;height:32px}
 body.qz-on .ppl-layer,body.qz-on .ppl-card,body.qz-on .cmp-card{display:none}
 @media (max-width:879px){.ppl span{font-size:10.5px}}
+
+/* 指で押しやすく：見た目はそのまま、当たり判定だけ広げる */
+.ppl::before{content:"";position:absolute;inset:-10px -4px -10px -8px}
+.ppl.mini span{display:none}
+.pw{min-height:36px}
+.sim-open{min-height:40px}
+.det .btn,.life .btn{min-height:40px}

@@ -95,7 +95,7 @@ pbody.addEventListener("click",e=>{const b=e.target.closest("[data-life]");if(!b
   const [s,t]=b.dataset.life.split(",").map(Number);startLife(s,t);});
 function startLife(s,e){
   stopPlay();const keep=sel;const span=e-s;const dur=Math.min(22000,Math.max(8000,span*25));const t0=performance.now();
-  const me={raf:0,keep};life=me;svg.classList.add("playing");try{lastHeavy=-1e9;lastFrameT=0;frameGap=16;}catch(_){}
+  const me={raf:0,keep};life=me;svg.classList.add("playing");try{lastHeavy=-1e9;lastFrameT=0;frameGap=16;velY=null;}catch(_){}
   const step=now=>{if(life!==me)return;const f=Math.min(1,(now-t0)/dur);let y=Math.round(s+(e-s)*f);if(y===0)y=1;pinY=y;setP(y2p(y));sel=keep;if(f>=1||typeof playUpdate!=="function")update();else playUpdate(now);
     if(life!==me)return;if(f<1)me.raf=requestAnimationFrame(step);else{life=null;svg.classList.remove("playing");renderPanel();}};
   me.raf=requestAnimationFrame(step);renderPanel();
@@ -120,11 +120,22 @@ function drawPeople(){
   if(k!==pKey){pKey=k;pLayer.innerHTML=alive.map(([p,i])=>`<button class="ppl" data-pp="${i}" aria-label="${H_(p[0])}（${fmtYear(p[1])}〜${fmtYear(p[2])}）"><i>${H_(p[0].slice(0,1))}</i><span>${H_(p[0])}</span></button>`).join("");if(!alive.some(a=>String(a[1])===pCard.dataset.pp))pCard.hidden=true;}
   placePeople();
 }
+function tagBoxes(){/* 出来事の札の場所（人物の名前と重ねないため） */
+  const out=[];marks.querySelectorAll(".ptag>rect").forEach(r=>{const g=r.closest("[data-lon]"),w=+r.getAttribute("width")||(r.nextSibling?r.nextSibling.textContent.length*12+16:0);if(!g||!w)return;const [x,y]=toScreen(+g.dataset.lon,+g.dataset.lat);const m=/translate\(([-\d.]+)[ ,]+([-\d.]+)/.exec(r.parentNode.getAttribute("transform")||"");
+    out.push([x+(m?+m[1]:0),y+(m?+m[2]:0)-14,w,26]);});return out;}
 function placePeople(){
-  const used=[];
-  pLayer.querySelectorAll(".ppl").forEach(b=>{const p=PEOPLE[+b.dataset.pp];let [x,y]=toScreen(p[3],p[4]);
-    let k=0;while(used.some(u=>Math.abs(u[0]-x)<70&&Math.abs(u[1]-y)<20)&&k<6){y+=22;k++;}used.push([x,y]);
-    const vis=x>-40&&x<W+40&&y>-20&&y<H+20;b.style.display=vis?"":"none";b.style.transform=`translate(${(x+10).toFixed(0)}px,${(y-11).toFixed(0)}px)`;});
+  /* 先に丸を全部置き、そのあと画面の中央に近い人から、丸や札や他の名前と重ならないときだけ名前を出す */
+  const L=[...pLayer.children].map(b=>{const p=PEOPLE[+b.dataset.pp];const [x,y]=toScreen(p[3],p[4]);return {b,x:x+10,y:y-11,n:p[0].length};});
+  L.sort((a,c)=>Math.hypot(a.x-W/2,a.y-H/2)-Math.hypot(c.x-W/2,c.y-H/2));
+  const tags=tagBoxes(),dots=[],hitR=(x,y,w,h,q)=>x<q[0]+q[2]&&x+w>q[0]&&y<q[1]+q[3]&&y+h>q[1];
+  L.forEach(o=>{if(!(o.x>-40&&o.x<W+40&&o.y>-20&&o.y<H+20)){o.b.style.display="none";o.off=true;return;}
+    let {x,y}=o,k=0;while(k<11&&(dots.some(d=>Math.abs(d[0]-x)<22&&Math.abs(d[1]-y)<22)||tags.some(q=>hitR(x,y,20,20,q)))){k++;x=o.x+22*(k%4);y=o.y+22*Math.floor(k/4);}
+    o.px=x;o.py=y;dots.push([x,y,20,20]);});
+  const names=[];
+  L.forEach(o=>{if(o.off)return;const x=o.px+21,w=o.n*11+6;
+    const bad=x+w>W+6||dots.some(d=>hitR(x,o.py+2,w,16,d))||names.some(q=>hitR(x,o.py+2,w,16,q))||tags.some(q=>hitR(x,o.py+2,w,16,q));
+    if(!bad)names.push([x,o.py+2,w,16]);
+    o.b.style.display="";o.b.classList.toggle("mini",bad);o.b.style.transform=`translate(${o.px.toFixed(0)}px,${o.py.toFixed(0)}px)`;});
   if(!pCard.hidden){const p=PEOPLE[+pCard.dataset.pp];const [x,y]=toScreen(p[3],p[4]);pCard.style.transform=`translate(${Math.max(8,Math.min(W-268,x-120)).toFixed(0)}px,${Math.max(8,y+16).toFixed(0)}px)`;}
 }
 pLayer.addEventListener("click",e=>{const b=e.target.closest("[data-pp]");if(!b)return;const p=PEOPLE[+b.dataset.pp];
@@ -132,12 +143,14 @@ pLayer.addEventListener("click",e=>{const b=e.target.closest("[data-pp]");if(!b)
 pCard.addEventListener("click",e=>{if(e.target.closest("[data-x]"))pCard.hidden=true;});
 
 /* ---------- 画面の更新に合わせる ---------- */
-const _upd=update;window.update=update=function(...a){const r=_upd.apply(this,a);try{drawPeople();if(window.MODERN_ON)drawModern();if(CMP)drawCompare();}catch(err){console.error(err);}return r;};
+const _upd=update;window.update=update=function(...a){const r=_upd.apply(this,a);try{if(sel&&mobileMQ.matches&&panel.classList.contains("open"))pCard.hidden=true;drawPeople();if(window.MODERN_ON)drawModern();if(CMP)drawCompare();}catch(err){console.error(err);}return r;};
 const _av=applyView;window.applyView=applyView=function(...a){const r=_av.apply(this,a);try{placePeople();if(cmpG)hatchScale();}catch(_){}return r;};
 
 /* ---------- アプリ化（ホーム画面に追加・オフライン） ---------- */
 if("serviceWorker" in navigator&&location.protocol==="https:"&&!/claude|anthropic/.test(location.hostname)){
-  window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{});});
+  window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").then(()=>navigator.serviceWorker.ready).then(r=>setTimeout(()=>{
+    const u=[...document.querySelectorAll('script[src],link[href]')].map(n=>n.src||n.href).filter(h=>h.startsWith(location.origin)).concat(location.href.split(/[?#]/)[0]);
+    r.active&&r.active.postMessage({keep:[...new Set(u)]});},6000)).catch(()=>{});});
 }
 drawPeople();
 }
