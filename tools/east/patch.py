@@ -68,6 +68,16 @@ def gpoly(L):
     for p in ps:r=r.symmetric_difference(Polygon(p.exterior).buffer(0))
     if r.area<1:r=unary_union(list(polygonize(unary_union([LineString(arcs[q]) for q in L if len(arcs[q])>1]))))
     return r
+# 湖の形（地図に描いているのと同じ線）
+import re
+b_=open('/home/claude/lite/index.html').read();b_=re.search(r'"land":"([^"]*)"',b_).group(1);LK=[]
+for d in b_.split('M')[1:]:
+    v=[int(float(x)) for x in re.findall(r'-?\d+\.?\d*',d)];q=np.cumsum(np.array(v[:len(v)//2*2]).reshape(-1,2),0)
+    if len(q)>3:LK.append(Polygon(np.c_[q[:,0],-q[:,1]]).buffer(0))
+LW=[]
+for _,b in fixes.WATER:
+    z=max((l for l in LK if b[0]*100-200<l.bounds[0] and l.bounds[2]<b[2]*100 and my(b[1])<l.centroid.y<my(b[3])),key=lambda l:l.area);z=max(z.geoms,key=lambda t:t.area) if hasattr(z,'geoms') else z;LW.append(z);print('湖',z.bounds,round(z.area))
+nCut=len(G);G+=LW
 bd=unary_union([g.exterior for g in G]);tr=shapely.STRtree([g.exterior for g in G])
 gb={g:(min(arcs[q][:,0].min() for q in L),min(arcs[q][:,1].min() for q in L),max(arcs[q][:,0].max() for q in L),max(arcs[q][:,1].max() for q in L)) for g,L in ga.items()}
 gk=[g for g in gb if g not in sea];bxs=shapely.box(*np.array([gb[g] for g in gk],float).T);h=np.unique(tr.query(bxs,predicate='intersects')[0])
@@ -88,20 +98,30 @@ def P_(c):
     k=(round(c[0],6),round(c[1],6))
     if k not in pid:pid[k]=len(pts);pts.append(k)
     return pid[k]
-zat=shapely.STRtree([LineString(arcs[q]) for q in za]);par=[];mem=defaultdict(set);newid={};side=defaultdict(list);used0=set();farea=Counter();rep={}
+zat=shapely.STRtree([LineString(arcs[q]) for q in za]);slv=[];par=[];mem=defaultdict(set);newid={};side=defaultdict(list);used0=set();farea=Counter();rep={}
 for f in faces:
     r=f.representative_point();g=gat(r)
-    if g is None and f.area<3000:
-        cn=Counter();c=list(f.exterior.coords)
+    if g is None:                                   # 線が重なっていて形が取れなかった所：まわりの線の両側の番号から決める
+        cd=None;c=list(f.exterior.coords);nb=Counter()
         for a_,b_ in zip(c[:-1],c[1:]):
-            m_=Point((a_[0]+b_[0])/2,(a_[1]+b_[1])/2);w_=zat.query_nearest(m_,max_distance=.3)
-            for q_ in w_[:1]:cn.update({A[za[q_]],B[za[q_]]})
-        mc=cn.most_common(2)
-        if len(mc)>1 and mc[0][1]>mc[1][1] and mc[0][0] in Z:g=mc[0][0]
+            m_=Point((a_[0]+b_[0])/2,(a_[1]+b_[1])/2);w_=zat.query_nearest(m_,max_distance=.02)
+            if not len(w_):continue
+            u_=set()
+            for q_ in w_:u_|={A[za[q_]],B[za[q_]]}
+            cd=u_ if cd is None else cd&u_
+            l_=math.hypot(b_[0]-a_[0],b_[1]-a_[1]) or 1
+            for e_ in(.05,-.05):
+                p_=Point(m_.x-(b_[1]-a_[1])/l_*e_,m_.y+(b_[0]-a_[0])/l_*e_)
+                if not f.contains(p_):nb[gat(p_)]+=l_
+        cd=[x for x in(cd or ()) if x in Z]
+        if len(cd)>1:cd.sort(key=lambda x:nb[x])
+        if cd and f.area<20000:g=cd[0];print('穴うめ',g,round(f.area,1),cd,round(r.x),round(r.y))
     if g is None:gid=-9
     else:
         k=(g,frozenset(int(i) for i in gt.query(r,predicate='intersects')))
+        if k[1]&{nCut+i for i in range(len(LW))}==frozenset() and any(poly[g].intersection(w).area>.6*poly[g].area for w in LW):k=(g,k[1],len(slv));slv.append(k)
         if k not in newid:
+            if k in slv:pass
             if g not in used0:newid[k]=g;used0.add(g)
             else:newid[k]=nG+len(par);par.append(g)
             mem[newid[k]]=set(k[1])
@@ -193,11 +213,25 @@ def cutin(k):
     i=cuts.index(tuple(k));m=shapely.contains(G[i],rp)
     for g,s in mem.items():m[g]=i in s
     return m
+# 湖：水の区画は持ち主なし、岸からはみ出た細いかけらは、となりの国に
+wat=[g for g,m in mem.items() if m&{nCut+i for i in range(len(LW))} and any(poly[p_].intersection(w).area>.6*poly[p_].area for w in LW for p_ in [g if g<nG else par[g-nG]])]
+for lo,la in fixes.SEAG:
+    d_=np.hypot(rx-lo*100,ry-my(la))+(ar<5e5)*1e9;wat.append(int(d_.argmin()))
+sl={newid[k] for k in slv};print('水',wat,'はみ出し',len(sl))
+O[wat]=-1;C['SEA']=sorted(sea|{int(w) for w in wat});sea=set(C['SEA']);isea[wat]=True;W_=set(wat)
+for _ in range(3):
+    for g in list(sl):
+        w=Counter()
+        for q in ga[g]:
+            h=B2[q] if A2[q]==g else A2[q]
+            if h>=0 and h not in sea and h not in sl:w[h]+=float(np.hypot(*np.diff(np.asarray(arcs[q],float),axis=0).T).sum())
+        if w:O[g]=O[w.most_common(1)[0][0]];sl.discard(g)
+print('残り',len(sl))
 orig=O.copy();rep_=[]
 for p in P:
     a,b=yr(p['y0'],p['y1'])
     if 'wipe' in p:
-        s=O[:,a:b];s[np.isin(s,[i for x in p['wipe'] for i in ids(x)])&~isea[:,None]]=-1;continue
+        s=O[:,a:b];s[np.isin(s,[i for x in p['wipe'] for i in ids(x)])&~isea[:,None]&inside(p['box'])[:,None]]=-1;continue
     if 'rev' in p:
         m=inside(p['box'])&~isea;W=ids(p['rev']);n=0
         if a>0:
