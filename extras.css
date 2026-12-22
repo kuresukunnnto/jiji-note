@@ -50,3 +50,6 @@ body.qz-on .ppl-layer,body.qz-on .ppl-card,body.qz-on .cmp-card{display:none}
 .pw{min-height:36px}
 .sim-open{min-height:40px}
 .det .btn,.life .btn{min-height:40px}
+
+.ovbox{position:absolute;inset:0;pointer-events:none;z-index:2;will-change:transform}
+.ovbox .ppl-card{pointer-events:auto}

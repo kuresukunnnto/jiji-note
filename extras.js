@@ -18,6 +18,7 @@ function modernPath(){
   return d;
 }
 function drawModern(){
+  if(MAPGL.on){if(modernG!==!!window.MODERN_ON){modernG=!!window.MODERN_ON;MAPGL.modern(modernG);}return;}
   if(!window.MODERN_ON){if(modernG)modernG.remove();modernG=null;return;}
   if(!modernG){modernG=el("g",{"clip-path":"url(#landclip)",class:"modern-g"},rootG);el("path",{d:modernPath(),class:"modern","vector-effect":"non-scaling-stroke"},modernG);}
   else rootG.appendChild(modernG);
@@ -27,7 +28,7 @@ bModern.addEventListener("click",()=>{window.MODERN_ON=!window.MODERN_ON;bModern
 
 /* ---------- 2つの年を比べる ---------- */
 let CMP=null; // {y:比べる年}
-let cmpG=null;
+let cmpG=null,cmpLast=null,cmpB=null;
 const cmpCard=document.createElement("div");cmpCard.className="cmp-card";cmpCard.hidden=true;
 cmpCard.innerHTML=`<div class="cmp-h"><b>2つの年を比べる</b><button class="iconbtn" data-x aria-label="比べるのをやめる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <form class="cmp-f"><label>比べる年<input id="cmpin" inputmode="text" placeholder="例：1914、前333"></label><button class="btn primary" type="submit">比べる</button></form>
@@ -40,18 +41,19 @@ function hatchEnsure(){const lc=document.getElementById("landclip");if(!lc)retur
   const r=document.createElementNS(NS,"rect");r.setAttribute("width","2.6");r.setAttribute("height","9");r.setAttribute("class","cmp-st");p.appendChild(r);lc.parentNode.appendChild(p);}
 function hatchScale(){hatchEnsure();const p=document.getElementById("cmphatch2");if(p&&typeof K!=="undefined")p.setAttribute("patternTransform","rotate(45) scale("+(100/K).toFixed(4)+")");}
 function drawCompare(){
-  if(cmpG){cmpG.remove();cmpG=null;}
+  if(MAPGL.on){if(!MAPGL.ready)return;const c=CMP?CMP.y:null;if(c!==cmpLast){cmpLast=c;MAPGL.compare(c);cmpB=c==null?null:MAPGL.ownersAt(c);}}
+  else if(cmpG){cmpG.remove();cmpG=null;}
   if(!CMP)return;
-  const y=displayYear(),D=clDecode();
-  const a=ownersAt(y),b=ownersAt(CMP.y);
+  const y=displayYear(),D=MAPGL.on?MAPGL.D:clDecode();
+  const a=MAPGL.on?MAPGL.ownersAt(y):ownersAt(y),b=MAPGL.on?cmpB:ownersAt(CMP.y);
   const key=o=>o<0?"":(CL.SV[o]||CL.N[o]);
   let d="",n=0;const gain=new Map(),lose=new Map();
   for(let g=0;g<D.nG;g++){const ka=key(a[g]),kb=key(b[g]);if(ka===kb)continue;
-    const r=clGroup(D,g);if(!r)continue;d+=r;n++;
+    if(MAPGL.on){if(!D.AR[g])continue;}else{const r=clGroup(D,g);if(!r)continue;d+=r;}n++;
     if(ka&&!(CL.ST[a[g]]==="ppl"))gain.set(ka,(gain.get(ka)||0)+1);
     if(kb&&!(CL.ST[b[g]]==="ppl"))lose.set(kb,(lose.get(kb)||0)+1);}
-  cmpG=el("g",{"clip-path":"url(#landclip)",class:"cmp-g"},rootG);
-  el("path",{d,class:"cmp-hl","fill-rule":"nonzero"},cmpG);hatchScale();
+  if(!MAPGL.on){cmpG=el("g",{"clip-path":"url(#landclip)",class:"cmp-g"},rootG);
+  el("path",{d,class:"cmp-hl","fill-rule":"nonzero"},cmpG);hatchScale();}
   const top=m=>[...m.entries()].sort((p,q)=>q[1]-p[1]).slice(0,4).map(e=>H_(e[0])).join("、");
   const older=Math.min(y,CMP.y),newer=Math.max(y,CMP.y);
   $("cmpr").innerHTML=y===CMP.y?`<p>同じ年です。別の年を入れてください。</p>`:
@@ -108,8 +110,8 @@ pbody.addEventListener("pointerdown",e=>{if(life&&e.target.closest("[data-life]"
 
 /* ---------- 人物レイヤー ---------- */
 let peopleOn=true;
-const pLayer=document.createElement("div");pLayer.className="ppl-layer";$("mapwrap").appendChild(pLayer);
-const pCard=document.createElement("div");pCard.className="ppl-card";pCard.hidden=true;$("mapwrap").appendChild(pCard);
+const pLayer=document.createElement("div");pLayer.className="ppl-layer";const ovBox=document.createElement("div");ovBox.className="ovbox";$("mapwrap").appendChild(ovBox);window.OVBOX=ovBox;ovBox.appendChild(pLayer);
+const pCard=document.createElement("div");pCard.className="ppl-card";pCard.hidden=true;ovBox.appendChild(pCard);
 const bPeople=layerBtn("ly-people","人物","その年に生きている主な人物",true);
 bPeople.addEventListener("click",()=>{peopleOn=!peopleOn;bPeople.setAttribute("aria-pressed",String(peopleOn));drawPeople();});
 let pKey="";
@@ -135,21 +137,22 @@ function placePeople(){
   L.forEach(o=>{if(o.off)return;const x=o.px+21,w=o.n*11+6;
     const bad=x+w>W+6||dots.some(d=>hitR(x,o.py+2,w,16,d))||names.some(q=>hitR(x,o.py+2,w,16,q))||tags.some(q=>hitR(x,o.py+2,w,16,q));
     if(!bad)names.push([x,o.py+2,w,16]);
-    o.b.style.display="";o.b.classList.toggle("mini",bad);o.b.style.transform=`translate(${o.px.toFixed(0)}px,${o.py.toFixed(0)}px)`;});
-  if(!pCard.hidden){const p=PEOPLE[+pCard.dataset.pp];const [x,y]=toScreen(p[3],p[4]);pCard.style.transform=`translate(${Math.max(8,Math.min(W-268,x-120)).toFixed(0)}px,${Math.max(8,y+16).toFixed(0)}px)`;}
+    o.b._x=o.px-o.x+10;o.b._y=o.py-o.y-11;o.b.style.display="";o.b.classList.toggle("mini",bad);o.b.style.transform=`translate(${o.px.toFixed(0)}px,${o.py.toFixed(0)}px)`;});
+  if(!pCard.hidden){const p=PEOPLE[+pCard.dataset.pp];const [x,y]=toScreen(p[3],p[4]);pCard.style.transform=`translate(${Math.max(8,Math.min(W-268,x-120)).toFixed(0)}px,${(y+16+pCard.offsetHeight>H-8?Math.max(8,y-26-pCard.offsetHeight):Math.max(8,y+16)).toFixed(0)}px)`;}
 }
 pLayer.addEventListener("click",e=>{const b=e.target.closest("[data-pp]");if(!b)return;const p=PEOPLE[+b.dataset.pp];
   pCard.dataset.pp=b.dataset.pp;pCard.innerHTML=`<button class="iconbtn" data-x aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b>${H_(p[0])}</b><small>${fmtYear(p[1])}〜${fmtYear(p[2])}</small><p>${H_(p[5])}</p>`;pCard.hidden=false;placePeople();});
 pCard.addEventListener("click",e=>{if(e.target.closest("[data-x]"))pCard.hidden=true;});
 
 /* ---------- 画面の更新に合わせる ---------- */
+window.onQuickView=()=>{pLayer.querySelectorAll(".ppl").forEach(b=>{if(b.style.display==="none"||b._x==null)return;const p=PEOPLE[+b.dataset.pp];const [x,y]=toScreen(p[3],p[4]);b.style.transform=`translate(${(x+b._x).toFixed(1)}px,${(y+b._y).toFixed(1)}px)`;});};
 const _upd=update;window.update=update=function(...a){const r=_upd.apply(this,a);try{if(sel&&mobileMQ.matches&&panel.classList.contains("open"))pCard.hidden=true;drawPeople();if(window.MODERN_ON)drawModern();if(CMP)drawCompare();}catch(err){console.error(err);}return r;};
 const _av=applyView;window.applyView=applyView=function(...a){const r=_av.apply(this,a);try{placePeople();if(cmpG)hatchScale();}catch(_){}return r;};
 
 /* ---------- アプリ化（ホーム画面に追加・オフライン） ---------- */
 if("serviceWorker" in navigator&&location.protocol==="https:"&&!/claude|anthropic/.test(location.hostname)){
   window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").then(()=>navigator.serviceWorker.ready).then(r=>setTimeout(()=>{
-    const u=[...document.querySelectorAll('script[src],link[href]')].map(n=>n.src||n.href).filter(h=>h.startsWith(location.origin)).concat(location.href.split(/[?#]/)[0]);
+    const u=[...document.querySelectorAll('script[src],link[href]')].map(n=>n.src||n.href).concat(MAPGL.on?[new URL("map.bin"+(document.querySelector('script[src^="gl.js"]').src.match(/\?.*$/)||[""])[0],location.href).href]:[]).filter(h=>h.startsWith(location.origin)).concat(location.href.split(/[?#]/)[0]);
     r.active&&r.active.postMessage({keep:[...new Set(u)]});},6000)).catch(()=>{});});
 }
 drawPeople();

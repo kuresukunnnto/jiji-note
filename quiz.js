@@ -136,7 +136,7 @@ function flyBox(cx,cy,w,h,m,jit){const v=visRect();w=Math.max(w,30);h=Math.max(h
 function spanDeg(km,la){return km/(111.32*Math.cos(la*RAD));}
 function flyPt(lo,la,km,jit){const p=prj(lo,la),d=spanDeg(km,la)*100;flyBox(p[0],p[1],d,d,1,jit);}
 function flyLL(lo0,la0,lo1,la1,m){const a=prj(lo0,la1),b=prj(lo1,la0);flyBox((a[0]+b[0])/2,(a[1]+b[1])/2,b[0]-a[0],b[1]-a[1],m||1.15);}
-function screenToLL(cx,cy){const r=svg.getBoundingClientRect();const wx=(cx-r.left-TX)/K*100,wy=(cy-r.top-TY)/K*100;return {lon:wx/100,lat:(2*Math.atan(Math.exp(-wy/100*RAD))-Math.PI/2)/RAD,wx,wy};}
+function screenToLL(cx,cy){const r=wrap.getBoundingClientRect();const wx=(cx-r.left-TX)/K*100,wy=(cy-r.top-TY)/K*100;return {lon:wx/100,lat:(2*Math.atan(Math.exp(-wy/100*RAD))-Math.PI/2)/RAD,wx,wy};}
 function pxPerKm(la){return K/(111.32*Math.cos(la*RAD));}
 function drawOverlay(){
   QO.innerHTML="";const q=QZ.q;if(!q||!QZ.on)return;const S=(lo,la)=>toScreen(lo,la);
@@ -169,6 +169,10 @@ function setHL(ds,mode){QG.innerHTML="";QG.setAttribute("class","qz-hl"+(mode?" 
 /* 地図上の国・勢力を集める（その年に描かれているもの） */
 function collectStates(y){
   const m=new Map(),groups=[G.cs];
+  if(MAPGL.on){MAPGL.items().forEach(it=>{const n=cleanName(it.n);if(!n||it.lg)return;const b=MAPGL.bbox(it);if(!(b.width>0&&b.height>0))return;
+      let o=m.get(n);if(!o){o={n,sov:cleanName(it.sov),people:it.st==="ppl",dep:it.st==="dep",os:[],get ds(){return this._d||(this._d=[MAPGL.polisPath(this.n)||MAPGL.path(this.os)]);},x0:1e9,y0:1e9,x1:-1e9,y1:-1e9,a:0,big:0,bx:0,by:0};m.set(n,o);}
+      o.os.push(it.o);o.x0=Math.min(o.x0,b.x);o.y0=Math.min(o.y0,b.y);o.x1=Math.max(o.x1,b.x+b.width);o.y1=Math.max(o.y1,b.y+b.height);const a=b.width*b.height;o.a+=a;if(a>o.big){o.big=a;o.bx=b.x+b.width/2;o.by=b.y+b.height/2;}});
+    return [...m.values()].map(o=>{o.lon=o.bx/100;o.lat=(2*Math.atan(Math.exp(-o.by/100*RAD))-Math.PI/2)/RAD;return o;});}
   groups.forEach(g=>g.querySelectorAll("path").forEach(p=>{const t=p._t;if(!t)return;const n=cleanName(t.n);if(!n||!p.getAttribute("d"))return;
     let b;try{b=p.getBBox();}catch(_){return;}if(!b.width||!b.height)return;
     let o=m.get(n);if(!o){o={n,sov:cleanName(t.sov),people:!!t.people,dep:t.st==="dep",ds:[],x0:1e9,y0:1e9,x1:-1e9,y1:-1e9,a:0,big:0,bx:0,by:0};m.set(n,o);}
