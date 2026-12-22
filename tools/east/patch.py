@@ -1,0 +1,276 @@
+# fixes.py の一覧どおりに、国境データを直す（線の引き直し・塗りかえ・年の追加・小さなかけらの片付け）
+import sys,time,json,math,numpy as np,shapely
+sys.path.insert(0,'/home/claude/chk');sys.path.insert(0,'/home/claude/east')
+from lib import load,my,ilat
+from shapely.geometry import LineString,Polygon,Point
+from shapely.ops import unary_union,polygonize
+from collections import defaultdict,Counter
+from scipy.interpolate import splprep,splev
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+import fixes
+t0=time.time();IN_='/home/claude/east/borders_cut.js';OUT='/home/claude/east/borders_fix.js'
+C,Y,owu,TI,arcs=load(IN_);A,B=list(C['A']),list(C['B']);nG=len(TI);sea=set(C['SEA']);N,SV,ST,EN=C['N'],C['SV'],C['ST'],C['EN'];n0=len(N)
+O=owu[TI].astype(np.int16)                          # 区画×年
+P=fixes.P
+# 年を足す
+tol=lambda y:0 if y>=1900 else 2 if y>=1700 else 5 if y>=1000 else 9
+need=set()
+for p in P:
+    for y in(p['y0'],p['y1']+1):
+        if y<-2500 or y>2024:continue
+        tt=min(tol(y),max(0,p['y1']-p['y0'])//4)
+        if min(abs(int(v)-y) for v in Y)>tt and not any(abs(v-y)<=tt for v in need):need.add(y)
+NY=np.array(sorted(set(Y.tolist())|need));src=np.searchsorted(Y,NY,'right')-1;src=np.maximum(src,0);O=O[:,src];Y=NY;nY=len(Y);print('年を追加',len(need),sorted(need))
+def yr(y0,y1):
+    f=lambda y:0 if y<Y[0] else nY if y>Y[-1] else int(np.abs(Y-y).argmin())
+    a,b=f(y0),f(y1+1)
+    return a,max(b,a+(1 if y1>=y0 else 0))
+nid={}
+def ids(n):return [i for i,x in enumerate(N) if x==n]
+def owner(n,ppl):
+    k=(n,ppl)
+    if k in nid:return nid[k]
+    c=[i for i in ids(n) if (ST[i]=='ppl')==ppl]
+    if not c and not ppl:c=ids(n)
+    if c:i=c[0]
+    else:i=len(N);N.append(n);SV.append(n);ST.append('ppl' if ppl else '');EN.append('@S:%s|%s|%s'%(n,n,'ppl' if ppl else ''));C['S'].append([0,0])
+    nid[k]=i;return i
+for p in P:
+    if 'new' in p:p['id']=owner(p['new'],p['ppl'])
+    if 'copy' in p:p['rid']={i:owner(p['ren'][n],False) if n in p['ren'] else i for n in p['want'] for i in ids(n)}
+# ---- 多角形で切る ----
+def nz(x,y,s):
+    r=0
+    for f,a,p in((1.1,1.,0),(2.3,.62,1.7),(4.7,.40,3.1),(9.3,.22,.6)):r=r+a*np.sin(f*(x*math.cos(p+s)+y*math.sin(p+s))+p*2+1.3*np.sin(f*.7*(y*math.cos(p-s)-x*math.sin(p-s))+s))
+    return r
+PG={}
+def shp(poly):
+    k=tuple(poly)
+    if k not in PG:
+        q=np.array([(a*100,my(b)) for a,b in list(poly)+[poly[0]]]).T;tk,_=splprep(q,s=0,per=1,k=3);x,y=splev(np.linspace(0,1,900)[:-1],tk);x,y=np.array(x),np.array(y)
+        x,y=x+nz(x/100,y/100,.9)*7,y+nz(x/100,y/100,2.6)*7;PG[k]=Polygon(np.c_[x,y]).simplify(.6).buffer(0)
+    return PG[k]
+for p in P:
+    if p.get('cut'):shp(p['box'])
+cuts=list(PG);G=[PG[k] for k in cuts];print('多角形',len(G))
+ga=defaultdict(list)
+for q in range(len(arcs)):
+    if A[q]==B[q]:continue
+    for g in(A[q],B[q]):
+        if g>=0:ga[g].append(q)
+def gpoly(L):
+    r=Polygon()
+    ps=list(polygonize([LineString(arcs[q]) for q in L if len(arcs[q])>1]))
+    if not ps:return r
+    if len(ps)==1:return ps[0]
+    ps.sort(key=lambda p:-p.area)
+    for p in ps:r=r.symmetric_difference(Polygon(p.exterior).buffer(0))
+    if r.area<1:r=unary_union(list(polygonize(unary_union([LineString(arcs[q]) for q in L if len(arcs[q])>1]))))
+    return r
+bd=unary_union([g.exterior for g in G]);tr=shapely.STRtree([g.exterior for g in G])
+gb={g:(min(arcs[q][:,0].min() for q in L),min(arcs[q][:,1].min() for q in L),max(arcs[q][:,0].max() for q in L),max(arcs[q][:,1].max() for q in L)) for g,L in ga.items()}
+gk=[g for g in gb if g not in sea];bxs=shapely.box(*np.array([gb[g] for g in gk],float).T);h=np.unique(tr.query(bxs,predicate='intersects')[0])
+poly={};Z=set()
+for i in h:
+    g=gk[i];pg=gpoly(ga[g])
+    if pg.intersects(bd):poly[g]=pg;Z.add(g)
+print('切る区画',len(Z),round(time.time()-t0,1))
+za=[q for q in range(len(arcs)) if A[q]!=B[q] and (A[q] in Z or B[q] in Z)];zs=set(za)
+zu=unary_union([poly[g] for g in Z]).buffer(.01)
+net=shapely.union_all([LineString(arcs[q]) for q in za]+[g.exterior.intersection(zu) for g in G],grid_size=.01)
+faces=list(polygonize(net));zl=list(Z);zt=shapely.STRtree([poly[g] for g in zl])
+def gat(p):
+    for i in zt.query(p,predicate='intersects'):return zl[i]
+prep=[shapely.prepared.prep(g) for g in G];gt=shapely.STRtree(G)
+pid={};pts=[]
+def P_(c):
+    k=(round(c[0],6),round(c[1],6))
+    if k not in pid:pid[k]=len(pts);pts.append(k)
+    return pid[k]
+zat=shapely.STRtree([LineString(arcs[q]) for q in za]);par=[];mem=defaultdict(set);newid={};side=defaultdict(list);used0=set();farea=Counter();rep={}
+for f in faces:
+    r=f.representative_point();g=gat(r)
+    if g is None and f.area<3000:
+        cn=Counter();c=list(f.exterior.coords)
+        for a_,b_ in zip(c[:-1],c[1:]):
+            m_=Point((a_[0]+b_[0])/2,(a_[1]+b_[1])/2);w_=zat.query_nearest(m_,max_distance=.3)
+            for q_ in w_[:1]:cn.update({A[za[q_]],B[za[q_]]})
+        mc=cn.most_common(2)
+        if len(mc)>1 and mc[0][1]>mc[1][1] and mc[0][0] in Z:g=mc[0][0]
+    if g is None:gid=-9
+    else:
+        k=(g,frozenset(int(i) for i in gt.query(r,predicate='intersects')))
+        if k not in newid:
+            if g not in used0:newid[k]=g;used0.add(g)
+            else:newid[k]=nG+len(par);par.append(g)
+            mem[newid[k]]=set(k[1])
+        gid=newid[k];
+        if f.area>rep.get(gid,(0,))[0]:rep[gid]=(f.area,r)
+    for rg in [f.exterior,*f.interiors]:
+        c=[P_(k) for k in rg.coords]
+        for a,b in zip(c[:-1],c[1:]):side[(min(a,b),max(a,b))].append(gid)
+oth={}
+for q in za:
+    o=[x for x in(A[q],B[q]) if x not in Z]
+    if o:oth[q]=o[0]
+ol=list(oth);ot=shapely.STRtree([LineString(arcs[q]) for q in ol]);S=[];seen=set()
+for l in net.geoms:
+    c=list(l.coords)
+    for a,b in zip(c[:-1],c[1:]):
+        i,j=P_(a),P_(b);k=(min(i,j),max(i,j))
+        if i==j or k in seen:continue
+        seen.add(k);L=[x for x in side.get(k,[]) if x!=-9]
+        if len(L)==2:
+            if L[0]!=L[1]:S.append((i,j,L[0],L[1]))
+        elif len(L)==1:
+            m=Point((a[0]+b[0])/2,(a[1]+b[1])/2);w=ot.query_nearest(m,max_distance=.5);S.append((i,j,L[0],oth[ol[w[0]]] if len(w) else -1))
+occ={};R=[None]*len(pts);nd={x for s in S for x in s[:2]};keepN=set()
+for q in range(len(arcs)):
+    if q not in zs:keepN.add(tuple(arcs[q][0]));keepN.add(tuple(arcs[q][-1]))
+sp=sorted(((i,j) for i in range(-4,5) for j in range(-4,5)),key=lambda q:q[0]**2+q[1]**2)
+for i in sorted(nd,key=lambda i:not(pts[i][0]==int(pts[i][0]) and pts[i][1]==int(pts[i][1]))):
+    x,y=pts[i];ex=x==int(x) and y==int(y)
+    for dx,dy in sp:
+        k=(int(round(x))+dx,int(round(y))+dy)
+        if k in occ or (not ex and k in keepN):continue
+        occ[k]=i;break
+    R[i]=k
+adj=defaultdict(list)
+for n,(i,j,g,h) in enumerate(S):adj[i].append(n);adj[j].append(n)
+gp=lambda n:(min(S[n][2:]),max(S[n][2:]))
+stop={i for i,L in adj.items() if len(L)!=2 or gp(L[0])!=gp(L[1]) or R[i] in keepN};done=set();na,nA_,nB_=[],[],[]
+def walk(i,n):
+    c=[i]
+    while True:
+        done.add(n);j=S[n][1] if S[n][0]==i else S[n][0];c.append(j)
+        if j in stop:break
+        o=[m for m in adj[j] if m!=n]
+        if not o or o[0] in done:break
+        i,n=j,o[0]
+    na.append(np.array([R[k] for k in c]));nA_.append(S[n][2]);nB_.append(S[n][3])
+for i in stop:
+    for n in adj[i]:
+        if n not in done:walk(i,n)
+for n in range(len(S)):
+    if n not in done:walk(S[n][0],n)
+a2=[arcs[q] for q in range(len(arcs)) if q not in zs]+na;A2=[A[q] for q in range(len(arcs)) if q not in zs]+nA_;B2=[B[q] for q in range(len(arcs)) if q not in zs]+nB_
+dg=defaultdict(Counter)
+for p,x,y in zip(a2,A2,B2):
+    for g in(x,y):
+        if g>=0 and x!=y:
+            for e in(0,-1):dg[g][tuple(int(v) for v in p[e])]+=1
+bn=defaultdict(set)
+for g,d in dg.items():
+    for n,c in d.items():
+        if c%2:bn[n].add(g)
+pr=defaultdict(list)
+for n,g in bn.items():pr[tuple(sorted(g))].append(n)
+for g,L in pr.items():
+    if len(g)==2 and len(L)==2:a2.append(np.array(L));A2.append(g[0]);B2.append(g[1]);print('mend',g,L)
+    else:print('ODD',g,L)
+O=np.concatenate([O,O[np.array(par,int)]]) if par else O;nT=len(O);print('区画',nG,'->',nT,round(time.time()-t0,1))
+# ---- 区画の代表点・面積 ----
+ga=defaultdict(list)
+for q,(x,y) in enumerate(zip(A2,B2)):
+    if x!=y:
+        for g in(x,y):
+            if g>=0:ga[g].append(q)
+arcs=a2;rx=np.full(nT,1e9);ry=np.full(nT,1e9);ar=np.zeros(nT)
+for g,L in ga.items():
+    p=np.concatenate([arcs[q] for q in L]);x0,y0=p.min(0);x1,y1=p.max(0);ar[g]=(x1-x0)*(y1-y0)*.5
+    if (x1-x0)>60 or (y1-y0)>60:
+        pg=gpoly(L);r=(max(pg.geoms,key=lambda z:z.area) if hasattr(pg,'geoms') and len(pg.geoms) else pg).representative_point() if pg.area else None
+        rx[g],ry[g]=(r.x,r.y) if r is not None else ((x0+x1)/2,(y0+y1)/2);ar[g]=pg.area
+    else:rx[g],ry[g]=(x0+x1)/2,(y0+y1)/2
+isea=np.zeros(nT,bool);isea[list(sea)]=True;rp=shapely.points(rx,ry)
+print('代表点',round(time.time()-t0,1))
+def inside(b):
+    if b is None:return np.ones(nT,bool)
+    if isinstance(b,tuple):return (rx>=b[0]*100)&(rx<=b[2]*100)&(ry>=my(b[1]))&(ry<=my(b[3]))
+    return shapely.contains(Polygon([(a*100,my(c)) for a,c in b]),rp)
+def cutin(k):
+    i=cuts.index(tuple(k));m=shapely.contains(G[i],rp)
+    for g,s in mem.items():m[g]=i in s
+    return m
+orig=O.copy();rep_=[]
+for p in P:
+    a,b=yr(p['y0'],p['y1'])
+    if 'wipe' in p:
+        s=O[:,a:b];s[np.isin(s,[i for x in p['wipe'] for i in ids(x)])&~isea[:,None]]=-1;continue
+    if 'rev' in p:
+        m=inside(p['box'])&~isea;W=ids(p['rev']);n=0
+        if a>0:
+            pv=O[:,a-1]
+            for t in range(a,b):
+                k=m&np.isin(O[:,t],W)&(pv>=0);O[k,t]=pv[k];n+=k.sum()
+        rep_.append((n,'rev',p['rev'],p['y0']));continue
+    if 'copy' in p:
+        c=O[:,int(np.searchsorted(Y,p['copy'],'right')-1)].copy();m=inside(p['box'])&~isea&np.isin(c,list(p['rid']));w=[i for x in p['only'] for i in ids(x)];n=0
+        for t in range(a,b):
+            k=m&np.isin(O[:,t],w);O[k,t]=[p['rid'][int(v)] for v in c[k]];n+=k.sum()
+        rep_.append((n,'copy',p['copy'],p['y0']));continue
+    m=(cutin(p['box']) if p['cut'] else inside(p['box']))&~isea
+    if p.get('out'):m&=~cutin(p['out'])
+    g=np.where(m)[0];s=O[g,a:b]
+    if p.get('blank'):k=s<0
+    else:k=np.isin(s,[i for x in p['src'] for i in ids(x)]) if p['src'] else s>=0
+    s=np.where(k,p['id'],s);O[g,a:b]=s;rep_.append((int(k.any(1).sum()),p['new'],p['y0'],p['y1']))
+print('効かなかった直し',[r[1:] for r in rep_ if r[0]==0])
+# ---- 小さな空白の島：近くの陸地と同じに ----
+bl=np.where((O<0).any(1)&~isea&(rx<1e8)&(ry<my(71))&(ry>my(-45)))[0];big=np.arange(1);tb=shapely.STRtree(rp[big]);tl={}
+al=[q for q in range(len(arcs)) if A2[q]!=B2[q] and ((A2[q]>=0 and ar[A2[q]]>2500 and not isea[A2[q]]) or (B2[q]>=0 and ar[B2[q]]>2500 and not isea[B2[q]]))];ls=shapely.STRtree([LineString(arcs[q]) for q in al]);nf=0
+for g in bl:
+    if ar[g]>4e4 or 4200<rx[g]<6000 and ry[g]<my(-10):continue
+    q=ls.query_nearest(rp[g],max_distance=260)
+    if not len(q):continue
+    q=al[q[0]]
+    if g in(A2[q],B2[q]):continue
+    o=max([x for x in(A2[q],B2[q]) if x>=0],key=lambda x:ar[x])
+    k=O[g]<0;O[g,k]=O[o,k];nf+=1
+print('埋めた島',nf,round(time.time()-t0,1))
+# ---- 直した所にできた細いかけらを片付ける ----
+e1=np.array([x for x,y in zip(A2,B2) if x>=0 and y>=0 and x!=y]);e2=np.array([y for x,y in zip(A2,B2) if x>=0 and y>=0 and x!=y]);ew=np.array([np.hypot(*np.diff(np.asarray(p,float),axis=0).T).sum() for p,x,y in zip(arcs,A2,B2) if x>=0 and y>=0 and x!=y])
+sm=isea[e1]|isea[e2];e1,e2,ew=e1[~sm],e2[~sm],ew[~sm];chg=(O!=orig);cut_=np.zeros(nT,bool);cut_[nG:]=True;cut_[list(mem)]=True;nx=0
+ppl=np.array([s=='ppl' for s in ST])
+for t in range(nY):
+    ct=chg[:,t]
+    if not ct.any():continue
+    near=ct.copy();k=ct[e1]|ct[e2];near[e1[k]]=True;near[e2[k]]=True
+    for it in range(3):
+        o=O[:,t];k=o[e1]==o[e2];nc,lb=connected_components(coo_matrix((np.ones(k.sum()),(e1[k],e2[k])),shape=(nT,nT)),directed=False)
+        sz=np.bincount(lb,ar,nc);has=np.zeros(nc,bool);has[lb[near]]=True;co=np.zeros(nc,int);co[lb]=o;bg=np.zeros(len(N)+1);np.maximum.at(bg,co,sz)
+        c=has&(sz<9000)&(sz<bg[co]*.5)&(co>=0)
+        if not c.any():break
+        d=~k;wt=defaultdict(lambda:defaultdict(float))
+        for x,y in((e1,e2),(e2,e1)):
+            for i in np.where(d&c[lb[x]])[0]:wt[lb[x[i]]][int(o[y[i]])]+=ew[i]
+        n=0;no=o.copy()
+        for z,w in wt.items():
+            v=max(((v_,l_) for v_,l_ in w.items() if v_>=0),key=lambda q:q[1],default=None)
+            if v:no[lb==z]=v[0];n+=1
+        O[:,t]=no;nx+=n
+        if not n:break
+print('かけら',nx,round(time.time()-t0,1))
+# ---- 書き出し ----
+AL="0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"
+def ev(L):
+    r=[]
+    for n in L:
+        while True:
+            q=n&31;n>>=5;r.append(AL[q|32] if n else AL[q])
+            if not n:break
+    return ''.join(r)
+U,inv=np.unique(O,axis=0,return_inverse=True);inv=inv.ravel();OR=sorted(set(np.unique(U).tolist()));OR=[-1]+[x for x in OR if x>=0];oi={o:i for i,o in enumerate(OR)};TU=[]
+for r in U:
+    L=[];py=0
+    for y in np.r_[0,np.where(r[1:]!=r[:-1])[0]+1]:
+        if y==0 and r[0]==-1:continue
+        L+=[int(y)-py,oi[int(r[y])]];py=int(y)
+    TU.append(ev(L))
+for i in range(len(N)):
+    m=(U==i).any(0)
+    if m.any():k=np.where(m)[0];C['S'][i]=[int(Y[k[0]]),int(Y[k[-1]+1])-1 if k[-1]+1<nY else 2025]
+C['a']=[' '.join(map(str,np.r_[p[:1],np.diff(p,axis=0)].ravel())) for p in arcs];C['A']=[int(x) for x in A2];C['B']=[int(x) for x in B2];C['TI']=ev([int(x) for x in inv]);C['TU']=TU;C['OR']=OR;C['Y']=[int(y) for y in Y]
+t=json.dumps(C,ensure_ascii=False,separators=(',',':')).replace('\\','\\\\').replace("'",'\\u0027');open(OUT,'w',encoding='utf8').write("self.CLDATA=JSON.parse('"+t+"');\n")
+used={int(x) for x in np.unique(U)};print('年',nY,'時間表',len(TU),'国',len(used),'消えた名前',[N[i] for i in range(n0) if i not in used and i in set(np.unique(owu).tolist())]);json.dump([N[i] for i in range(n0,len(N))],open('newnames.json','w'),ensure_ascii=False);print('新しい名前',len(N)-n0,round(time.time()-t0,1))

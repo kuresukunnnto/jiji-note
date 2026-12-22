@@ -1,6 +1,6 @@
 # 国境線のカクカク（長い直線・階段・とがった角）を、つながりを保ったまま自然な線に直す
 import json,subprocess,math,numpy as np,time,os,shutil,sys
-t0=time.time();P='/home/claude/lite/borders.js';RAW='/home/claude/east/borders_cut.js'
+t0=time.time();P='/home/claude/lite/borders.js';RAW='/home/claude/east/borders_fix.js'
 C=json.loads(subprocess.run(['node','-e',"const m={};new Function('self',require('fs').readFileSync('%s','utf8'))(m);process.stdout.write(JSON.stringify(m.CLDATA))"%RAW],capture_output=True,text=True).stdout)
 AL="0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";MM={c:i for i,c in enumerate(AL)}
 def dv(st):
