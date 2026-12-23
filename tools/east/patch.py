@@ -37,7 +37,7 @@ def owner(n,ppl):
     else:i=len(N);N.append(n);SV.append(n);ST.append('ppl' if ppl else '');EN.append('@S:%s|%s|%s'%(n,n,'ppl' if ppl else ''));C['S'].append([0,0])
     nid[k]=i;return i
 for p in P:
-    if 'new' in p:p['id']=owner(p['new'],p['ppl'])
+    if p.get('new'):p['id']=owner(p['new'],p['ppl'])
     if 'copy' in p:p['rid']={i:owner(p['ren'][n],False) if n in p['ren'] else i for n in p['want'] for i in ids(n)}
 # ---- 多角形で切る ----
 def nz(x,y,s):
@@ -47,6 +47,9 @@ def nz(x,y,s):
 PG={}
 def shp(poly):
     k=tuple(poly)
+    if k in fixes.EXACT:
+        if k not in PG:PG[k]=Polygon([(a*100,my(b)) for a,b in poly]).buffer(0)
+        return PG[k]
     if k not in PG:
         q=np.array([(a*100,my(b)) for a,b in list(poly)+[poly[0]]]).T;tk,_=splprep(q,s=0,per=1,k=3);x,y=splev(np.linspace(0,1,900)[:-1],tk);x,y=np.array(x),np.array(y)
         x,y=x+nz(x/100,y/100,.9)*7,y+nz(x/100,y/100,2.6)*7;PG[k]=Polygon(np.c_[x,y]).simplify(.6).buffer(0)
@@ -62,7 +65,7 @@ for q in range(len(arcs)):
 def gpoly(L):
     r=Polygon()
     ps=list(polygonize([LineString(arcs[q]) for q in L if len(arcs[q])>1]))
-    if not ps:return r
+    if not ps:return unary_union(list(polygonize(unary_union([LineString(arcs[q]) for q in L if len(arcs[q])>1]))))
     if len(ps)==1:return ps[0]
     ps.sort(key=lambda p:-p.area)
     for p in ps:r=r.symmetric_difference(Polygon(p.exterior).buffer(0))
@@ -85,10 +88,18 @@ poly={};Z=set()
 for i in h:
     g=gk[i];pg=gpoly(ga[g])
     if pg.intersects(bd):poly[g]=pg;Z.add(g)
+GRD=[]
+for g in fixes.STRIP:
+    if g not in poly:poly[g]=gpoly(ga[g]);Z.add(g)
+    print('帯',g,round(poly[g].area),[LineString(arcs[q]).length for q in ga[g]][:3])
+    if poly[g].is_empty:continue
+    x0,y0,x1,y1=[int(v) for v in poly[g].bounds]
+    for x in range(x0//12*12,x1+12,12):GRD.append(LineString([(x,y0-5),(x,y1+5)]).intersection(poly[g]))
+    for y in range(y0//12*12,y1+12,12):GRD.append(LineString([(x0-5,y),(x1+5,y)]).intersection(poly[g]))
 print('切る区画',len(Z),round(time.time()-t0,1))
 za=[q for q in range(len(arcs)) if A[q]!=B[q] and (A[q] in Z or B[q] in Z)];zs=set(za)
 zu=unary_union([poly[g] for g in Z]).buffer(.01)
-net=shapely.union_all([LineString(arcs[q]) for q in za]+[g.exterior.intersection(zu) for g in G],grid_size=.01)
+net=shapely.union_all([LineString(arcs[q]) for q in za]+[g.exterior.intersection(zu) for g in G]+GRD,grid_size=.01)
 faces=list(polygonize(net));zl=list(Z);zt=shapely.STRtree([poly[g] for g in zl])
 def gat(p):
     for i in zt.query(p,predicate='intersects'):return zl[i]
@@ -120,6 +131,7 @@ for f in faces:
     else:
         k=(g,frozenset(int(i) for i in gt.query(r,predicate='intersects')))
         if k[1]&{nCut+i for i in range(len(LW))}==frozenset() and any(poly[g].intersection(w).area>.6*poly[g].area for w in LW):k=(g,k[1],len(slv));slv.append(k)
+        if g in fixes.STRIP:k=(g,k[1],len(slv));slv.append(k)
         if k not in newid:
             if k in slv:pass
             if g not in used0:newid[k]=g;used0.add(g)
@@ -187,7 +199,8 @@ for g,d in dg.items():
 pr=defaultdict(list)
 for n,g in bn.items():pr[tuple(sorted(g))].append(n)
 for g,L in pr.items():
-    if len(g)==2 and len(L)==2:a2.append(np.array(L));A2.append(g[0]);B2.append(g[1]);print('mend',g,L)
+    if len(g)==1 and len(L)==2 and max(abs(L[0][0]-L[1][0]),abs(L[0][1]-L[1][1]))<9:a2.append(np.array(L));A2.append(g[0]);B2.append(-1);print('mend1',g,L)
+    elif len(g)==2 and len(L)==2:a2.append(np.array(L));A2.append(g[0]);B2.append(g[1]);print('mend',g,L)
     else:print('ODD',g,L)
 O=np.concatenate([O,O[np.array(par,int)]]) if par else O;nT=len(O);print('区画',nG,'->',nT,round(time.time()-t0,1))
 # ---- 区画の代表点・面積 ----
@@ -219,14 +232,31 @@ for lo,la in fixes.SEAG:
     d_=np.hypot(rx-lo*100,ry-my(la))+(ar<5e5)*1e9;wat.append(int(d_.argmin()))
 sl={newid[k] for k in slv};print('水',wat,'はみ出し',len(sl))
 O[wat]=-1;C['SEA']=sorted(sea|{int(w) for w in wat});sea=set(C['SEA']);isea[wat]=True;W_=set(wat)
-for _ in range(3):
+sl0=set(sl)
+for _ in range(14):
+    if _>0:sl0=set(sl)
     for g in list(sl):
         w=Counter()
         for q in ga[g]:
             h=B2[q] if A2[q]==g else A2[q]
-            if h>=0 and h not in sea and h not in sl:w[h]+=float(np.hypot(*np.diff(np.asarray(arcs[q],float),axis=0).T).sum())
+            if h>=0 and h not in sea and h not in sl0:w[h]+=float(np.hypot(*np.diff(np.asarray(arcs[q],float),axis=0).T).sum())
         if w:O[g]=O[w.most_common(1)[0][0]];sl.discard(g)
 print('残り',len(sl))
+def at(lo,la):
+    q=Point(lo*100,my(la))
+    for g,L in ga.items():
+        if g in sea or not L:continue
+        x0=min(arcs[i][:,0].min() for i in L)
+        if x0>q.x or max(arcs[i][:,0].max() for i in L)<q.x or min(arcs[i][:,1].min() for i in L)>q.y or max(arcs[i][:,1].max() for i in L)<q.y:continue
+        if gpoly(L).contains(q):return g
+    raise ValueError((lo,la))
+def at_(lo,la):
+    for d in(0,.07,-.07,.15,-.15,.25,-.25):
+        for e in(0,.07,-.07,.15,-.15):
+            try:return at(lo+d,la+e)
+            except ValueError:pass
+    raise ValueError((lo,la))
+RP={pt:at_(*pt) for p in P for pt in ([p['ref']] if p.get('ref') else [])+(p.get('srcref') or [])}
 orig=O.copy();rep_=[]
 for p in P:
     a,b=yr(p['y0'],p['y1'])
@@ -247,6 +277,13 @@ for p in P:
     m=(cutin(p['box']) if p['cut'] else inside(p['box']))&~isea
     if p.get('out'):m&=~cutin(p['out'])
     g=np.where(m)[0];s=O[g,a:b]
+    if p.get('ref'):
+        v=O[RP[p['ref']],a:b].copy();k=(s>=0)&(v>=0)
+        if p['srcref'] or p['src']:
+            z=np.isin(s,[i for x in p['src'] for i in ids(x)])
+            for pt in p['srcref'] or []:z|=s==O[RP[pt],a:b]
+            k&=z
+        k&=s!=v;O[g,a:b]=np.where(k,v,s);rep_.append((int(k.any(1).sum()),'ref',p['ref'],p['y0']));continue
     if p.get('blank'):k=s<0
     else:k=np.isin(s,[i for x in p['src'] for i in ids(x)]) if p['src'] else s>=0
     s=np.where(k,p['id'],s);O[g,a:b]=s;rep_.append((int(k.any(1).sum()),p['new'],p['y0'],p['y1']))

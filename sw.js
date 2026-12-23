@@ -8,7 +8,7 @@ async function save(c,req,res){
 }
 self.addEventListener("fetch",e=>{
   const r=e.request;if(r.method!=="GET")return;
-  const u=new URL(r.url);if(u.origin!==location.origin)return;
+  const u=new URL(r.url);if(u.origin!==location.origin||u.searchParams.has("check"))return;
   e.respondWith((async()=>{
     const c=await caches.open(CACHE);
     if(r.mode==="navigate"){                       // ページ本体は新しい版を優先、つながらないときは保存分

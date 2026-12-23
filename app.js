@@ -45,6 +45,19 @@ document.addEventListener("click",e=>{if(e.target.closest("[data-add]")){const t
 window.addEventListener("appinstalled",()=>{done=true;window.WM_INSTALL=null;hide();paint();});
 window.addEventListener("wm-install",paint);
 const sb=document.getElementById("setbtn");if(sb)sb.addEventListener("click",paint);
+/* 開いたままのアプリに、新しい版が出たことを知らせる */
+const ver=t=>(t.match(/gl\.js\?v=(\d+)/)||[])[1],mine=ver(((Q('script[src*="gl.js"]')||{}).getAttribute?Q('script[src*="gl.js"]').getAttribute("src"):""));
+let last=Date.now(),told=false;
+async function look(){
+  if(told||document.hidden||!mine||!navigator.onLine||Date.now()-last<10*60e3)return;last=Date.now();
+  try{const r=await fetch(url+"?check="+last,{cache:"no-store"});if(!r.ok)return;const v=ver(await r.text());if(!v||+v<=+mine)return;
+    told=true;if(bar){bar.remove();bar=null;}
+    const b=document.createElement("div");b.className="app-tip";b.setAttribute("role","status");
+    b.innerHTML=`<img src="icon-192.png" alt=""><span>新しい版があります</span><button type="button" class="app-add" data-reload>更新する</button><button type="button" class="iconbtn" data-later aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+    b.addEventListener("click",e=>{if(e.target.closest("[data-reload]"))location.reload();else if(e.target.closest("[data-later]"))b.remove();});document.body.appendChild(b);
+  }catch(e){}
+}
+document.addEventListener("visibilitychange",look);setInterval(look,15*60e3);window.WM_LOOK=()=>{last=0;return look();};
 paint();setTimeout(tip,25000);
 window.WM_TIP=tip;
 })();
