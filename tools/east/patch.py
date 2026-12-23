@@ -21,7 +21,7 @@ for p in P:
         if y<-2500 or y>2024:continue
         tt=min(tol(y),max(0,p['y1']-p['y0'])//4)
         if min(abs(int(v)-y) for v in Y)>tt and not any(abs(v-y)<=tt for v in need):need.add(y)
-NY=np.array(sorted(set(Y.tolist())|need));src=np.searchsorted(Y,NY,'right')-1;src=np.maximum(src,0);O=O[:,src];Y=NY;nY=len(Y);print('年を追加',len(need),sorted(need))
+need|=set(fixes.YEARS)-set(Y.tolist());NY=np.array(sorted(set(Y.tolist())|need));src=np.searchsorted(Y,NY,'right')-1;src=np.maximum(src,0);O=O[:,src];Y=NY;nY=len(Y);print('年を追加',len(need),sorted(need))
 def yr(y0,y1):
     f=lambda y:0 if y<Y[0] else nY if y>Y[-1] else int(np.abs(Y-y).argmin())
     a,b=f(y0),nY if y1>=2024 else f(y1+1)
@@ -373,6 +373,8 @@ for t in range(nY):
             if v:no[lb==z]=v[0];n+=1
         O[:,t]=no;nx+=n
         if not n:break
+for n_,y0_,y1_,b_ in fixes.POST:
+    a,b=yr(y0_,y1_);m=np.where(inside(b_)&~isea)[0];q=O[m,a:b];O[m,a:b]=np.where(q>=0,owner(n_,False),q)
 print('かけら',nx,round(time.time()-t0,1))
 # ---- 書き出し ----
 AL="0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"
