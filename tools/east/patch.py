@@ -24,7 +24,7 @@ for p in P:
 NY=np.array(sorted(set(Y.tolist())|need));src=np.searchsorted(Y,NY,'right')-1;src=np.maximum(src,0);O=O[:,src];Y=NY;nY=len(Y);print('年を追加',len(need),sorted(need))
 def yr(y0,y1):
     f=lambda y:0 if y<Y[0] else nY if y>Y[-1] else int(np.abs(Y-y).argmin())
-    a,b=f(y0),f(y1+1)
+    a,b=f(y0),nY if y1>=2024 else f(y1+1)
     return a,max(b,a+(1 if y1>=y0 else 0))
 nid={}
 def ids(n):return [i for i,x in enumerate(N) if x==n]
@@ -88,7 +88,30 @@ poly={};Z=set()
 for i in h:
     g=gk[i];pg=gpoly(ga[g])
     if pg.intersects(bd):poly[g]=pg;Z.add(g)
-GRD=[]
+import pickle
+GP=[p for p in pickle.load(open('/home/claude/east/gaps.pkl','rb')) if p.area>=4 and ilat(p.centroid.y)<73];gpt=shapely.STRtree(GP)
+allg=[g for g in ga];ab=shapely.box(*np.array([gb[g] for g in allg],float).T)
+gq,gi=gpt.query(ab,predicate='dwithin',distance=1.5)
+for i in np.unique(gq):
+    g=allg[i]
+    if g in Z:continue
+    pg=gpoly(ga[g])
+    if any(pg.dwithin(GP[j],1.2) for j in gi[gq==i]):poly[g]=pg;Z.add(g)
+sz_={g for g in Z if g in sea};print('海',sz_)
+for q in range(len(arcs)):
+    for x,y in((A[q],B[q]),(B[q],A[q])):
+        if x in sz_ and y>=0 and y not in Z:
+            pg=gpoly(ga[y])
+            if not pg.is_empty:poly[y]=pg
+            else:poly[y]=pg
+            Z.add(y)
+sm_=lambda g:(gb[g][2]-gb[g][0])*(gb[g][3]-gb[g][1])<900 or gb[g][2]-gb[g][0]<3 or gb[g][3]-gb[g][1]<3
+for _ in range(6):
+    ad={y for q in range(len(arcs)) for x,y in((A[q],B[q]),(B[q],A[q])) if x in Z and y>=0 and y not in Z and y not in sea and sm_(y)}
+    if not ad:break
+    for y in ad:poly[y]=gpoly(ga[y]);Z.add(y)
+print('すき間',len(GP))
+GRD=[p.boundary for p in GP]
 for g in fixes.STRIP:
     if g not in poly:poly[g]=gpoly(ga[g]);Z.add(g)
     print('帯',g,round(poly[g].area),[LineString(arcs[q]).length for q in ga[g]][:3])
@@ -102,32 +125,43 @@ zu=unary_union([poly[g] for g in Z]).buffer(.01)
 net=shapely.union_all([LineString(arcs[q]) for q in za]+[g.exterior.intersection(zu) for g in G]+GRD,grid_size=.01)
 faces=list(polygonize(net));zl=list(Z);zt=shapely.STRtree([poly[g] for g in zl])
 def gat(p):
-    for i in zt.query(p,predicate='intersects'):return zl[i]
+    r=[zl[i] for i in zt.query(p,predicate='intersects')]
+    return min(r,key=lambda g:poly[g].area) if r else None
 prep=[shapely.prepared.prep(g) for g in G];gt=shapely.STRtree(G)
 pid={};pts=[]
 def P_(c):
     k=(round(c[0],6),round(c[1],6))
     if k not in pid:pid[k]=len(pts);pts.append(k)
     return pid[k]
-zat=shapely.STRtree([LineString(arcs[q]) for q in za]);slv=[];par=[];mem=defaultdict(set);newid={};side=defaultdict(list);used0=set();farea=Counter();rep={}
+abt=shapely.STRtree(ab)
+def otherg(p):
+    for i in abt.query(p,predicate='intersects'):
+        h=allg[i]
+        if h not in Z and gpoly(ga[h]).contains(p):return True
+    return False
+zat=shapely.STRtree([LineString(arcs[q]) for q in za]);slv=[];gaps=[];par=[];mem=defaultdict(set);newid={};side=defaultdict(list);used0=set();farea=Counter();rep={}
 for f in faces:
-    r=f.representative_point();g=gat(r)
-    if g is None:                                   # 線が重なっていて形が取れなかった所：まわりの線の両側の番号から決める
-        cd=None;c=list(f.exterior.coords);nb=Counter()
+    r=f.representative_point();g=gat(r);gw_=[i for i in gpt.query(r,predicate='within')]
+    if g is None and not gw_ and not otherg(r):                                   # 線が重なっていて形が取れなかった所：まわりの線の両側の番号から決める
+        cd=None;c=list(f.exterior.coords);nb=Counter();vt=Counter();vn=0
         for a_,b_ in zip(c[:-1],c[1:]):
             m_=Point((a_[0]+b_[0])/2,(a_[1]+b_[1])/2);w_=zat.query_nearest(m_,max_distance=.02)
             if not len(w_):continue
             u_=set()
             for q_ in w_:u_|={A[za[q_]],B[za[q_]]}
             cd=u_ if cd is None else cd&u_
+            vn+=1;vt.update(u_)
             l_=math.hypot(b_[0]-a_[0],b_[1]-a_[1]) or 1
             for e_ in(.05,-.05):
                 p_=Point(m_.x-(b_[1]-a_[1])/l_*e_,m_.y+(b_[0]-a_[0])/l_*e_)
                 if not f.contains(p_):nb[gat(p_)]+=l_
         cd=[x for x in(cd or ()) if x in Z]
+        if not cd and vn and vt.most_common(1)[0][0] in sea and vt.most_common(1)[0][1]>.6*vn:cd=[vt.most_common(1)[0][0]]
         if len(cd)>1:cd.sort(key=lambda x:nb[x])
-        if cd and f.area<20000:g=cd[0];print('穴うめ',g,round(f.area,1),cd,round(r.x),round(r.y))
-    if g is None:gid=-9
+        if cd and (f.area<20000 or (len(cd)==1 and cd[0] in sea)):g=cd[0];print('穴うめ',g,round(f.area,1),cd,round(r.x),round(r.y))
+    if gw_ and (g is None or g in sea):
+        k=('gap',len(slv));slv.append(k);newid[k]=nG+len(par);par.append(0);gid=newid[k];mem[gid]=set(int(i) for i in gt.query(r,predicate='intersects'));gaps.append(gid);rep[gid]=(f.area,r)
+    elif g is None:gid=-9
     else:
         k=(g,frozenset(int(i) for i in gt.query(r,predicate='intersects')))
         if k[1]&{nCut+i for i in range(len(LW))}==frozenset() and any(poly[g].intersection(w).area>.6*poly[g].area for w in LW):k=(g,k[1],len(slv));slv.append(k)
@@ -156,7 +190,7 @@ for l in net.geoms:
         if len(L)==2:
             if L[0]!=L[1]:S.append((i,j,L[0],L[1]))
         elif len(L)==1:
-            m=Point((a[0]+b[0])/2,(a[1]+b[1])/2);w=ot.query_nearest(m,max_distance=.5);S.append((i,j,L[0],oth[ol[w[0]]] if len(w) else -1))
+            m=Point((a[0]+b[0])/2,(a[1]+b[1])/2);w=ot.query_nearest(m,max_distance=.03);S.append((i,j,L[0],oth[ol[w[0]]] if len(w) else -1))
 occ={};R=[None]*len(pts);nd={x for s in S for x in s[:2]};keepN=set()
 for q in range(len(arcs)):
     if q not in zs:keepN.add(tuple(arcs[q][0]));keepN.add(tuple(arcs[q][-1]))
@@ -198,10 +232,19 @@ for g,d in dg.items():
         if c%2:bn[n].add(g)
 pr=defaultdict(list)
 for n,g in bn.items():pr[tuple(sorted(g))].append(n)
+od=defaultdict(list)
 for g,L in pr.items():
     if len(g)==1 and len(L)==2 and max(abs(L[0][0]-L[1][0]),abs(L[0][1]-L[1][1]))<9:a2.append(np.array(L));A2.append(g[0]);B2.append(-1);print('mend1',g,L)
     elif len(g)==2 and len(L)==2:a2.append(np.array(L));A2.append(g[0]);B2.append(g[1]);print('mend',g,L)
-    else:print('ODD',g,L)
+    else:
+        for x_ in g:
+            for n_ in L:od[x_].append(n_)
+for x_,L in od.items():                             # 残った小さな口は、近い点どうしを結んで閉じる
+    while len(L)>1:
+        i,j=min(((i,j) for i in range(len(L)) for j in range(i+1,len(L))),key=lambda t:math.dist(L[t[0]],L[t[1]]));d_=math.dist(L[i],L[j])
+        if d_>90:break
+        a2.append(np.array([L[i],L[j]]));A2.append(x_);B2.append(-1);print('close',x_,L[i],L[j]);L=[v for k,v in enumerate(L) if k not in(i,j)]
+    if L:print('ODD',x_,L)
 O=np.concatenate([O,O[np.array(par,int)]]) if par else O;nT=len(O);print('区画',nG,'->',nT,round(time.time()-t0,1))
 # ---- 区画の代表点・面積 ----
 ga=defaultdict(list)
@@ -241,7 +284,14 @@ for _ in range(14):
             h=B2[q] if A2[q]==g else A2[q]
             if h>=0 and h not in sea and h not in sl0:w[h]+=float(np.hypot(*np.diff(np.asarray(arcs[q],float),axis=0).T).sum())
         if w:O[g]=O[w.most_common(1)[0][0]];sl.discard(g)
+O[gaps]=np.where(np.isin(gaps,list(sl))[:,None],-1,O[gaps]) if gaps else 0
 print('残り',len(sl))
+nr=[g for g in range(nT) if g not in sl and not isea[g] and rx[g]<1e8 and (O[g]>=0).any()];nt=shapely.STRtree(rp[nr])
+al_=[(q,x) for q in range(len(arcs)) for x in(A2[q],B2[q]) if x>=0 and A2[q]!=B2[q] and x not in sl and not isea[x]];lt=shapely.STRtree([LineString(arcs[q]) for q,_ in al_]);n_=0
+for g in list(sl):
+    q=lt.query_nearest(rp[g],max_distance=60)
+    if len(q):O[g]=O[al_[q[0]][1]];n_+=1
+print('となりの島などから',n_)
 def at(lo,la):
     q=Point(lo*100,my(la))
     for g,L in ga.items():
@@ -300,6 +350,7 @@ for g in bl:
     o=max([x for x in(A2[q],B2[q]) if x>=0],key=lambda x:ar[x])
     k=O[g]<0;O[g,k]=O[o,k];nf+=1
 print('埋めた島',nf,round(time.time()-t0,1))
+e_=Y>=2025;O[:,e_]=O[:,[int(np.where(~e_)[0][-1])]]          # 2025年からあとは、その前と同じに
 # ---- 直した所にできた細いかけらを片付ける ----
 e1=np.array([x for x,y in zip(A2,B2) if x>=0 and y>=0 and x!=y]);e2=np.array([y for x,y in zip(A2,B2) if x>=0 and y>=0 and x!=y]);ew=np.array([np.hypot(*np.diff(np.asarray(p,float),axis=0).T).sum() for p,x,y in zip(arcs,A2,B2) if x>=0 and y>=0 and x!=y])
 sm=isea[e1]|isea[e2];e1,e2,ew=e1[~sm],e2[~sm],ew[~sm];chg=(O!=orig);cut_=np.zeros(nT,bool);cut_[nG:]=True;cut_[list(mem)]=True;nx=0
