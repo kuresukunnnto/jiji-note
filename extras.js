@@ -116,6 +116,7 @@ const pCard=document.createElement("div");pCard.className="ppl-card";pCard.hidde
 const bPeople=layerBtn("ly-people","人物","その年に生きている主な人物",true);
 bPeople.addEventListener("click",()=>{peopleOn=!peopleOn;bPeople.setAttribute("aria-pressed",String(peopleOn));drawPeople();});
 let pKey="";
+window.peopleReset=()=>{pKey="-";pLayer.innerHTML="";pCard.hidden=true;};
 function drawPeople(){
   const y=displayYear();const on=peopleOn&&!(window.QZ&&QZ.on);
   const alive=on?PEOPLE.map((p,i)=>[p,i]).filter(([p])=>y>=p[1]&&y<=p[2]):[];

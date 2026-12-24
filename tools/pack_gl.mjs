@@ -1,5 +1,5 @@
 import fs from 'fs';import zlib from 'zlib';import earcut from 'earcut';
-const s=fs.readFileSync('/home/claude/lite/borders.js','utf8');const m={};new Function('self',s)(m);const CL=m.CLDATA;
+const s=fs.readFileSync(process.env.SRC||'/home/claude/lite/borders.js','utf8');const m={};new Function('self',s)(m);const CL=m.CLDATA;
 const AL="0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_",M={};[...AL].forEach((c,i)=>M[c]=i);
 const dv=str=>{const o=[];let n=0,sh=0;for(const c of str){const b=M[c];n|=(b&31)<<sh;sh+=5;if(!(b&32)){o.push(n);n=0;sh=0;}}return o;};
 const U=CL.TU.map(st=>{const v=dv(st),a=[];let yi=0;for(let k=0;k<v.length;k+=2){yi+=v[k];a.push(yi,CL.OR[v[k+1]]);}return a;});
@@ -44,5 +44,5 @@ const secs=Object.entries(sec).map(([k,w])=>[k,w.b.length]);
 const head=Buffer.from(JSON.stringify({nG,nA,nU:U.length,nP:arcs.reduce((s,a)=>s+a.length,0),nV:groups.reduce((s,o)=>s+o.nv,0),nT:groups.reduce((s,o)=>s+o.tris.length/3,0),nUT:U.reduce((s,u)=>s+u.length/2,0),secs,SEA:(CL.SEA||[]).map(g=>nw[g]),N:CL.N,SV:CL.SV,ST:CL.ST,EN:CL.EN,S:CL.S,Y:CL.Y}));
 const hl=Buffer.alloc(4);hl.writeUInt32LE(head.length);
 const buf=Buffer.concat([hl,head,...Object.values(sec).map(w=>Buffer.from(w.b))]);
-const z=zlib.gzipSync(buf,{level:9});fs.writeFileSync('/home/claude/lite/map.bin',z);
+const z=zlib.gzipSync(buf,{level:9});fs.writeFileSync(process.env.BIN||'/home/claude/lite/map.bin',z);
 console.log({nG,nA,open,dev,tot,verts:groups.reduce((s,o)=>s+o.nv,0),tris:groups.reduce((s,o)=>s+o.tris.length/3,0),raw:buf.length,gz:z.length},secs.map(([k,n])=>k+':'+n).join(' '));

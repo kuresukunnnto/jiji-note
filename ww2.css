@@ -1,0 +1,45 @@
+/* 第二次世界大戦（1週間ごと） */
+body.ww .timeline,body.ww .qzbtn,body.ww .chrbtn,body.ww .msearch,body.ww .filters,body.ww #zsearch,body.ww .listchip,body.ww .chap,body.ww .chap-toast,body.ww .yrform,body.ww .themechip{display:none!important}
+.wwdock{border-top:1px solid var(--line);background:var(--panel);padding:8px max(14px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:6px;position:relative;z-index:6}
+.wwdock[hidden]{display:none}
+.wwnow{display:flex;align-items:center;gap:8px;border:0;background:var(--chip);border-radius:10px;padding:8px 12px;text-align:left;cursor:pointer;min-height:40px;width:100%}
+.wwnow[hidden]{display:none}
+.wwnow i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.wwnow b{font-size:14px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2)}
+.wwnow.new b{color:var(--ink)}
+.wwnow span{font-size:12px;color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.wwtr{position:relative;height:44px}
+.wwyr{display:flex;height:17px;border-radius:4px;overflow:hidden;font-size:11px;color:var(--ink-2)}
+.wwyr span{display:flex;align-items:center;justify-content:center;background:var(--band-a)}
+.wwyr span:nth-child(even){background:var(--band-b)}
+.wwtk{position:absolute;left:0;right:0;top:19px;height:7px;pointer-events:none}
+.wwtk i{position:absolute;width:2px;height:7px;margin-left:-1px;background:var(--c);opacity:.75}
+.wwtr input{position:absolute;left:0;right:0;bottom:0;width:100%;height:24px;margin:0;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer;touch-action:none}
+.wwtr input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--line)}
+.wwtr input::-moz-range-track{height:4px;border-radius:2px;background:var(--line)}
+.wwtr input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--accent);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--accent);margin-top:-9px}
+.wwtr input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--accent);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--accent)}
+.wwc{display:flex;align-items:center;gap:8px}
+.wwc .iconbtn{width:44px;height:44px;border-radius:12px;flex:none}
+.wwc .play{width:52px;height:52px;border-radius:50%;background:var(--accent);border-color:var(--accent)}
+.wwc .play svg{width:20px;height:20px;stroke:var(--accent-ink);fill:var(--accent-ink)}
+.wwar{display:flex;flex:1;min-width:0;max-width:260px;background:var(--chip);border-radius:12px;padding:3px}
+.wwar button{flex:1;border:0;background:transparent;border-radius:9px;min-height:38px;font-size:12.5px;font-weight:700;color:var(--ink-2);padding:0 2px;cursor:pointer;white-space:nowrap}
+.wwar button[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.wwb{height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0 10px;font-weight:700;font-size:13px;white-space:nowrap;cursor:pointer;flex:none}
+.wwb.end{color:var(--seal);border-color:var(--seal)}
+@media (min-width:880px){.wwb.end{margin-left:auto}}
+body.ww .stamp{cursor:default}
+body.ww .stamp .yr{font-size:22px;line-height:1.15}
+body.ww .stamp .yr em{font-style:normal;margin-left:6px;font-size:28px}
+body.ww .stamp .yr small{font-size:13px;margin:0 2px 0 1px}
+body.ww.m .stamp .yr{font-size:17px}body.ww.m .stamp .yr em{font-size:24px;margin-left:4px}body.ww.m .stamp .yr small{font-size:12px}
+.wwh{list-style:none;margin:6px 0 0;padding:0;border-left:2px solid var(--line)}
+.wwh li button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:8px 10px 8px 14px;cursor:pointer;font-weight:700;font-size:14px;line-height:1.5}
+.wwh li small{display:block;font-weight:500;font-size:12px;color:var(--ink-2)}
+.wwh li.on{border-left:3px solid var(--seal);margin-left:-3px;background:var(--chip)}
+.wwnote{font-size:12px;color:var(--ink-3);line-height:1.7;margin-top:18px}
+.wwmsg{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 18px;font-size:14px;font-weight:700;z-index:8;box-shadow:0 8px 30px rgba(0,0,0,.2);max-width:calc(100% - 40px);text-align:center}
+.wwmsg[hidden]{display:none}
+.themes .wk{display:inline-block;background:var(--seal);color:var(--panel);border-radius:4px;font-size:11px;padding:0 6px;margin-left:6px;font-weight:700;vertical-align:1px}
+@media (max-width:400px){.wwc{gap:5px}.wwc .iconbtn{width:38px}.wwc .play{width:48px;height:48px}.wwb{padding:0 7px;font-size:12.5px}.wwar button{font-size:12px}}

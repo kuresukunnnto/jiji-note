@@ -140,8 +140,11 @@ const sliceOf=y=>{const Y=D.Y;let lo=0,hi=Y.length-1,s=-1;while(lo<=hi){const m=
 function owners(s,out,ps){const {nU,TO,TY,TW,TI,nG}=D;const uo=ps?uOwn:new Int16Array(nU);
   for(let i=0;i<nU;i++){const a=TO[i],b=TO[i+1];let k=ps?ps[i]:a-1;if(k>=b)k=b-1;while(k>=a&&TY[k]>s)k--;while(k+1<b&&TY[k+1]<=s)k++;if(ps)ps[i]=k<a?a-1:k;uo[i]=k<a?-1:TW[k];}
   for(let g=0;g<nG;g++)out[g]=uo[TI[g]];return out;}
+/* ある土地の持ち主の移り変わり [[区切りの番号,名前の番号],…] */
+M.hist=g=>{const r=[],i=D.TI[g];for(let k=D.TO[i];k<D.TO[i+1];k++)r.push([D.TY[k],D.TW[k]]);return r;};
+M.infoOf=o=>{const it=M.items().find(k=>k.o===o);return it?M.info(it):null;};
 M.ownersAt=y=>owners(sliceOf(Math.min(Math.floor(y),2024)),new Int32Array(D.nG),null);
-function fillCol(o){const st=D.ST[o],h=hueOf(D.SV?D.SV[o]:D.N[o]);
+function fillCol(o){const st=D.ST[o],sn=D.SV?D.SV[o]:D.N[o],h=D.HU&&D.HU[sn]!=null?D.HU[sn]:hueOf(sn);
   return st==="ppl"?(dark?hsl(25+h%40,10,24):hsl(25+h%40,20,86)):st==="dep"?(dark?hsl(h,22,23):hsl(h,40,88)):st==="church"?(dark?hsl(275+(h%5)*6,24,24+(h%3)*3):hsl(275+(h%5)*6,38,82+(h%3)*3)):st==="city"?(dark?hsl(215,10,40):hsl(215,12,64)):st==="minor"?(dark?hsl(40,6,24):hsl(42,16,90)):(dark?hsl(h,30,27):hsl(h,48,80));}
 const LEAGUE=new Set(["Peloponnesian League","Second Athenian League","Delian League"]);
 const edge=(c,p)=>{const k=p?.72:.58,q=dark?255:0;return c.map(v=>Math.round(v*k+q*(1-k)));};
@@ -217,12 +220,12 @@ M.layers=o=>{let ch=false;for(const k in o)if(show[k]!==o[k]){show[k]=o[k];ch=tr
 M.pick=(x,y)=>{if(!D||slice<0)return null;
   for(const c of chunks){if(x<c.x0||x>c.x1||y<c.y0||y>c.y1)continue;for(let g=c.g0;g<c.g1;g++){const i=4*g,b=D.BB;if(x<b[i]||y<b[i+1]||x>b[i+2]||y>b[i+3])continue;
     for(let t=D.GI[g];t<D.GI[g+1];t+=3){const V=D.V,a=2*D.IX[t],q=2*D.IX[t+1],r=2*D.IX[t+2];const s=(m,n)=>(V[n]-V[m])*(y-V[m+1])-(V[n+1]-V[m+1])*(x-V[m]);const u=s(a,q),v=s(q,r),w=s(r,a);
-      if((u>=0&&v>=0&&w>=0)||(u<=0&&v<=0&&w<=0)){const o=M.own[g];if(o<0)return null;
+      if((u>=0&&v>=0&&w>=0)||(u<=0&&v<=0&&w<=0)){const o=M.own[g];M.lastG=g;if(o<0)return null;
         if(M.pzO&&M.pzO.has(o)){const po=pzNow.find(p=>{let c=false;for(const r of p._r)if(inRing([x,y],r))c=!c;return c;});if(!po)return null;const it=M.items().find(k=>k.n===po.n&&!k.lg);return {n:po.n,sov:it?it.sov:po.n,st:"own",src:"cs",s:it?it.s:po.f,e:it?it.e:po.t,people:false};}
         return M.info(M.items().find(k=>k.o===o));}}}}
   return null;};
 
-M.setData=d=>{D=M.D=d;M.own=new Int32Array(d.nG);uOwn=new Int16Array(d.nU);pos=new Int32Array(d.nU).fill(-1);for(let i=0;i<d.nU;i++)pos[i]=d.TO[i]-1;
+M.setData=d=>{D=M.D=d;palette=null;items=null;pzCols="";M.own=new Int32Array(d.nG);uOwn=new Int16Array(d.nU);pos=new Int32Array(d.nU).fill(-1);for(let i=0;i<d.nU;i++)pos[i]=d.TO[i]-1;
   const n=256*Math.ceil(d.nG/256)*4;colA=new Uint8Array(n);colB=new Uint8Array(n);M.sea=new Uint8Array(d.nG);d.SEA.forEach(g=>M.sea[g]=1);
   chunks=[];const T=800,tile=g=>Math.floor((d.LP[2*g+1]+14000)/T)*64+Math.floor((d.LP[2*g]+3000)/T);let c=null,k=null;
   for(let g=0;g<d.nG;g++){const t=tile(g);if(t!==k){k=t;c={g0:g,g1:g,x0:1e9,y0:1e9,x1:-1e9,y1:-1e9};chunks.push(c);}c.g1=g+1;if(d.GV[g+1]>d.GV[g]){const b=d.BB,i=4*g;c.x0=Math.min(c.x0,b[i]);c.y0=Math.min(c.y0,b[i+1]);c.x1=Math.max(c.x1,b[i+2]);c.y1=Math.max(c.y1,b[i+3]);}}
