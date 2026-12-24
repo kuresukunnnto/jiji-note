@@ -58,6 +58,9 @@ const ERA_R=[[-3000,475],[476,1452],[1453,1788],[1789,1913],[1914,2026]];
 
 /* ---- ジャンル ---- */
 const GEN=[
+ {k:"know",n:"一問一答（政治・社会）",g:"歴史",c:"var(--seal)"},
+ {k:"cult",n:"一問一答（文化・宗教）",g:"歴史",c:"var(--c-cul)"},
+ {k:"who",n:"人物",g:"歴史",c:"var(--c-soc)"},
  {k:"ev_place",n:"出来事の場所",g:"歴史",tap:1,c:"var(--c-pol)"},
  {k:"ev_year",n:"出来事の年代",g:"歴史",c:"var(--c-pol)"},
  {k:"ev_order",n:"年代の並べ替え",g:"歴史",c:"var(--c-pol)"},
@@ -80,9 +83,12 @@ const DNOTE=["有名どころ中心。選択肢は時代も場所もかけ離れ
  "選択肢が時代・場所ともに近く、年代のヒントも消えます。タップ判定はおよそ100〜170km。",
  "となり合う国・都市・年代だけで選択肢をつくります。マイナーな地名も出題。タップ判定は数十km。全問正解で「欧州地理マスター」。"];
 const LV=[{1:3,2:1},{1:1,2:3,3:1},{2:1,3:3,4:1},{3:1,4:3}];
-const DEF={reg:EUROPE.slice(),era:[0,1,2,3,4],gen:["ev_place","bat","state","m_city","m_terr","m_region"],mode:"mix",d:1,n:20,t:0};
+const DEF={reg:EUROPE.slice(),era:[0,1,2,3,4],gen:["know","cult","who","ev_place","bat","state","m_city","m_terr","m_region"],mode:"mix",d:1,n:20,t:0};
 let cfg=Object.assign({},DEF,store.get("qz-cfg-v1",{}));
-cfg.reg=cfg.reg.filter(k=>RG[k]);cfg.gen=cfg.gen.filter(k=>GK[k]);if(!cfg.reg.length)cfg.reg=EUROPE.slice();if(!cfg.gen.length)cfg.gen=DEF.gen.slice();
+cfg.reg=cfg.reg.filter(k=>RG[k]);cfg.gen=cfg.gen.filter(k=>GK[k]);
+/* 前からの設定を使っている人にも、新しいジャンルを一度だけ加える */
+if(!store.get("qz-know-v1",0)){["know","cult","who"].forEach(k=>{if(!cfg.gen.includes(k))cfg.gen.push(k);});store.set("qz-know-v1",1);store.set("qz-cfg-v1",cfg);}
+if(!cfg.reg.length)cfg.reg=EUROPE.slice();if(!cfg.gen.length)cfg.gen=DEF.gen.slice();
 
 /* ---- 出題データの絞り込み ---- */
 const inReg=(lo,la)=>cfg.reg.includes(regionOf(lo,la));
@@ -92,11 +98,15 @@ function mapYears(){const ys=SNAP_YEARS.filter(y=>y>=-3000&&y<1886).concat(CS_YE
 function lvW(l){return LV[cfg.d][l]||0;}
 function wpick(arr,wf){let s=0;const w=arr.map(x=>{const v=wf(x);s+=v;return v;});if(s<=0)return null;let r=rnd()*s;for(let i=0;i<arr.length;i++){r-=w[i];if(r<=0)return arr[i];}return arr[arr.length-1];}
 const P_={};
+const whoY=p=>Math.min(p[2],Math.round((p[1]+p[2])/2+8))||1;
+const KW=[{1:4,2:1},{1:2,2:3,3:1},{1:1,2:4,3:4},{2:3,3:5}],kwW=k=>KW[cfg.d][k[1]]||0,knowOf=c=>P_.know.filter(k=>k[4]===c&&kwW(k));
 function pools(){
   P_.ev=EV.filter(e=>inReg(e.lon,e.lat)&&inEra(e.y));
   P_.bat=BATTLES.filter(b=>inReg(b[2],b[3])&&inEra(b[0]));
   P_.cap=CAPITALS.filter(c=>{const a=Math.max(c[1],-3000),b=Math.min(c[2],2026);if(a>=b||!inReg(c[4],c[5]))return false;return cfg.era.some(i=>ERA_R[i][0]<b&&ERA_R[i][1]>=a);});
   P_.city=CITIES.filter(c=>new Set(c[0].map(e=>e[2])).size>1&&inReg(c[1],c[2])&&c[0].some(e=>{const a=Math.max(e[0],-3000),b=Math.min(e[1],2026);return a<b&&inEra(Math.round((a+b)/2));}));
+  P_.know=QZ_KNOW.filter(k=>inReg(k[2],k[3])&&inEra(k[0]));
+  P_.who=PEOPLE.filter(p=>!p.ww&&inReg(p[3],p[4])&&inEra(whoY(p)));
   P_.yrs=mapYears();
   P_.route=[...MOVES.map(m=>({m,mv:1,y:m.ty,pts:m.p.filter(Boolean)})),...TRADE.map(t=>({m:t,mv:0,y:Math.round((Math.max(t.fy,-3000)+Math.min(t.ty,2026))/2),pts:t.p.filter(Boolean)}))].filter(r=>inEra(r.y)&&r.pts.some(p=>inReg(p[0],p[1])));
   P_.mc=QZ_CITY.filter(c=>inReg(c[3],c[2]));
@@ -106,7 +116,7 @@ function pools(){
   P_.es=QZ_ESSAY.filter(e=>{if(!cfg.era.includes(ERA_N.indexOf(e.era)))return false;const b=e.box;for(let i=0;i<=4;i++)for(let j=0;j<=4;j++)if(inReg(b[0]+(b[2]-b[0])*i/4,b[1]+(b[3]-b[1])*j/4))return true;return false;});
 }
 const lvCount=a=>a.filter(c=>lvW(c[4]??c.lvl)>0).length;
-function poolCount(){pools();const c={ev_place:P_.ev.length,ev_year:P_.ev.length,ev_order:P_.ev.length>=4?P_.ev.length*3:0,bat:P_.bat.length*2,cap:P_.cap.length*2,city_old:P_.city.length*2,state:P_.yrs.length*15,era_map:P_.yrs.length>=4?P_.yrs.length:0,route:P_.route.length,m_city:lvCount(P_.mc)*(cfg.mode==="mc"?1:2),m_region:lvCount(P_.mr)*(cfg.mode==="mc"?1:2),m_terr:lvCount(P_.mt)*(cfg.mode==="mc"?1:2),m_country:P_.cc.length*3,essay:P_.es.filter(e=>e.lvl<=cfg.d+2).length};
+function poolCount(){pools();const c={know:knowOf("h").length,cult:knowOf("c").length,who:P_.who.length>=4?P_.who.length*2:0,ev_place:P_.ev.length,ev_year:P_.ev.length,ev_order:P_.ev.length>=4?P_.ev.length*3:0,bat:P_.bat.length*2,cap:P_.cap.length*2,city_old:P_.city.length*2,state:P_.yrs.length*15,era_map:P_.yrs.length>=4?P_.yrs.length:0,route:P_.route.length,m_city:lvCount(P_.mc)*(cfg.mode==="mc"?1:2),m_region:lvCount(P_.mr)*(cfg.mode==="mc"?1:2),m_terr:lvCount(P_.mt)*(cfg.mode==="mc"?1:2),m_country:P_.cc.length*3,essay:P_.es.filter(e=>e.lvl<=cfg.d+2).length};
   let s=0;cfg.gen.forEach(k=>s+=c[k]||0);return {s,c};}
 
 /* ---- 選択肢づくり：難易度で「近さ」を変える ---- */
@@ -194,6 +204,15 @@ const used=new Set();
 function fresh(arr,keyf){const a=arr.filter(x=>!used.has(keyf(x)));return a.length?a:arr;}
 function cen(y){return century(y);}
 const G_={};
+const knowQ=c=>{const all=knowOf(c),pool=all.filter(k=>!used.has("q"+k[5]));if(!pool.length)return null;const k=wpick(pool,kwW),D=cfg.d;
+  return {key:"q"+k[5],kind:"mc",prompt:k[5],...mc(k[6],k[7]),year:k[0],view:{lon:k[2],lat:k[3],span:SPAN[Math.min(D,1)]},marks:[{lon:k[2],lat:k[3]}],ex:`<b>${H_(k[6])}</b><br>${H_(k[8])}`};};
+G_.know=()=>knowQ("h");G_.cult=()=>knowQ("c");
+G_.who=()=>{const pool=P_.who.filter(p=>!used.has("p"+p[0]));if(!pool.length)return null;const p=pick(pool),D=cfg.d,y=whoY(p);
+  const o=distract(p[0],(D===0?PEOPLE:P_.who).filter(x=>!x.ww),x=>x[0],x=>Math.abs(whoY(x)-y)+kmDist(x[3],x[4],p[3],p[4])*0.12);if(!o)return null;
+  const bare=n=>n.replace(/（.*?）|[0-9０-９]+世|大王|大帝|女王|王$/g,""),leak=p[5].includes(bare(p[0]));
+  const life=`${fmtYear(p[1])}〜${p[2]>2026?"":fmtYear(p[2])}`,ex=`<b>${H_(p[0])}</b>（${life}）<br>${H_(p[5])}`,view={lon:p[3],lat:p[4],span:SPAN[Math.min(D,1)]};
+  if(leak||rnd()<.3){if(o.some(x=>x[5].includes(bare(x[0]))))return null;return {key:"p"+p[0],kind:"mc",prompt:`「${p[0]}」の説明として正しいものは？`,...mc(p[5],o.map(x=>x[5])),year:y,view,marks:[{lon:p[3],lat:p[4]}],ex};}
+  return {key:"p"+p[0],kind:"mc",prompt:`この人物はだれ？ ${D<2?`（${cen(y)}ごろ）`:""}`,sub:`<p class="qz-who">${H_(p[5])}</p>`,...mc(p[0],o.map(x=>x[0])),year:y,view,marks:[{lon:p[3],lat:p[4],name:p[0]}],ex};};
 G_.ev_place=()=>{const pool=fresh(P_.ev,e=>"e"+e.id);if(!pool.length)return null;const e=pick(pool),D=cfg.d;
   const ex=`<b>${H_(e.t)}</b>（${H_(evDate(e))}・${H_(e.pl)}）<br>${H_(e.d)}`;
   if(tapOK("ev_place"))return {key:"e"+e.id,kind:"tap",prompt:`「${e.t}」${D<3?`（${evDate(e)}）`:""}の舞台はどこ？ 地図をタップ`,year:e.y,view:{reg:1,lon:e.lon,lat:e.lat},tap:{lon:e.lon,lat:e.lat,tol:TOL[D]*1.1,name:e.pl},ex};

@@ -140,3 +140,5 @@ body.qz-on .qzp{display:flex}
   body.qz-on .credit{display:none}
 }
 @media (prefers-reduced-motion:reduce){#qzo .ring{animation:none;opacity:.5}.qz-bar i{transition:none}}
+
+.qz-who{margin:0;padding:10px 12px;border-left:3px solid var(--c-soc);background:var(--chip);border-radius:0 8px 8px 0;font-size:14.5px;line-height:1.8}
