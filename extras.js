@@ -162,3 +162,16 @@ drawPeople();
 }
 /* 国の歴史を再生中に▶︎/⏸を押したら、止めるだけにする */
 (function(){const pb=document.getElementById("play");if(pb)pb.addEventListener("click",e=>{if(stopLife()){e.stopImmediatePropagation();e.preventDefault();renderPanel();}},true);})();
+/* ===== 出来事・戦いの名札が重ならないように、左右にふり分け、入らないものはかくす ===== */
+{let tm=0,last=0;const T=new WeakMap();
+const run=()=>{tm=0;last=performance.now();if(window.WW&&WW.on)return;const B=[],L=[];
+  marks.querySelectorAll(".ptag").forEach(t=>{const g=t.closest("[data-lon]");if(!g)return;let i=T.get(t);if(!i){const x=t.querySelector("text");i={w:(x?x.textContent.length:4)*12+16,y:g.classList.contains("bat")?0:-12,s:-1};T.set(t,i);}
+    const [x,y]=toScreen(+g.dataset.lon,+g.dataset.lat);if(x<-40||x>W+40||y<-40||y>H+40)return;L.push([t,i,x,y+i.y,g]);});
+  const on=g=>g.classList.contains("sel")||g.classList.contains("on")?1:0;
+  L.reverse().sort((a,b)=>on(b[4])-on(a[4]));
+  const hit=q=>B.some(b=>q[0]<b[0]+b[2]&&q[0]+q[2]>b[0]&&q[1]<b[1]+b[3]&&q[1]+q[3]>b[1]);
+  for(const [t,i,x,y] of L){const r=[x+14,y-12,i.w,24],l=[x-14-i.w,y-12,i.w,24],okR=!hit(r),okL=!hit(l),inR=r[0]+r[2]<=W,inL=l[0]>=0;
+    const s=okR&&inR?1:okL&&inL?2:okR&&!inL?1:0;if(s)B.push(s===1?r:l);
+    if(s!==i.s){i.s=s;t.style.display=s?"":"none";if(s)t.setAttribute("transform",`translate(${s===1?14:-14-i.w},${i.y})`);}}};
+const soon=()=>{if(tm)return;tm=setTimeout(run,Math.max(16,90-(performance.now()-last)));};
+const pm=placeMarks;placeMarks=function(){pm();soon();};}
