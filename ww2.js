@@ -86,9 +86,11 @@ function go(w,keep){W_.w=Math.max(0,Math.min(LAST,Math.round(w)));if(!keep&&sel&
   if(k!==lastNow){lastNow=k;now.hidden=!e;if(e){now.dataset.ww=e.i;now.style.setProperty("--c",`var(--c-${e.c})`);now.querySelector("b").textContent=e.t;now.querySelector("span").textContent=ymd(e.d).slice(5);now.classList.toggle("new",W_.w-e.wk<=1);}}
   update();const tr=document.getElementById("terr");if(tr)tr.innerHTML="国境：<b>この週の終わり</b>のおよその状況";}
 let raf=0,lt=0,acc=0;
+/* その週の間に、前の週の終わりの前線から、この週の終わりの前線へ動かす */
+function flow(w){if(layers.terr)MAPGL.flow(999+Math.min(LAST,w)+Math.min(.999,acc),1);}
 function play(v){if(v&&W_.w>=LAST)go(0);if(W_.play===v)return;W_.play=v;icon();svg.classList.toggle("playing",v);cancelAnimationFrame(raf);
-  if(v){sel=null;if(mobileMQ.matches)panel.classList.remove("open");lt=performance.now();acc=0;raf=requestAnimationFrame(tick_);}else update();}
-function tick_(t){if(!W_.play)return;const dt=Math.min(.25,(t-lt)/1000);lt=t;if(!document.hidden){acc+=dt*2*(window.PLAY_SPEED||1);if(acc>=1){const n=Math.floor(acc);acc-=n;go(W_.w+n);if(W_.w>=LAST){play(false);return;}}}raf=requestAnimationFrame(tick_);}
+  if(v){sel=null;if(mobileMQ.matches)panel.classList.remove("open");lt=performance.now();acc=0;raf=requestAnimationFrame(tick_);}else{MAPGL.flow(null);update();}}
+function tick_(t){if(!W_.play)return;const dt=Math.min(.25,(t-lt)/1000);lt=t;if(!document.hidden){acc+=dt*2*(window.PLAY_SPEED||1);if(acc>=1){const n=Math.floor(acc);acc-=n;if(W_.w>=LAST){play(false);return;}flow(W_.w+n);go(W_.w+n);}else flow(W_.w);}raf=requestAnimationFrame(tick_);}
 dock.addEventListener("click",ev=>{const q=s=>ev.target.closest(s);let b;
   if(q("[data-play]"))play(!W_.play);else if(b=q("[data-w]")){play(false);go(W_.w+ +b.dataset.w);}
   else if(b=q("[data-ar]"))area(b.dataset.ar);else if(q("[data-end]"))leave();
