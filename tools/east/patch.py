@@ -21,7 +21,9 @@ for p in P:
         if y<-2500 or y>2024:continue
         tt=min(tol(y),max(0,p['y1']-p['y0'])//4)
         if min(abs(int(v)-y) for v in Y)>tt and not any(abs(v-y)<=tt for v in need):need.add(y)
-need|=set(fixes.YEARS)-set(Y.tolist());NY=np.array(sorted(set(Y.tolist())|need));src=np.searchsorted(Y,NY,'right')-1;src=np.maximum(src,0);O=O[:,src];Y=NY;nY=len(Y);print('年を追加',len(need),sorted(need))
+need|=set(fixes.YEARS)-set(Y.tolist());NY=np.array(sorted(set(Y.tolist())|need));src=np.searchsorted(Y,NY,'right')-1;src=np.maximum(src,0);
+_t=np.load('/home/claude/east/truth_fix.npz');O[_t['g'],_t['s']]=_t['o'];print('元データにない領土を直した',len(_t['g']))      # truth*.py が作った一覧
+O=O[:,src];Y=NY;nY=len(Y);print('年を追加',len(need),sorted(need))
 def yr(y0,y1):
     f=lambda y:0 if y<Y[0] else nY if y>Y[-1] else int(np.abs(Y-y).argmin())
     a,b=f(y0),nY if y1>=2024 else f(y1+1)
@@ -71,12 +73,25 @@ def gpoly(L):
     for p in ps:r=r.symmetric_difference(Polygon(p.exterior).buffer(0))
     if r.area<1:r=unary_union(list(polygonize(unary_union([LineString(arcs[q]) for q in L if len(arcs[q])>1]))))
     return r
+_gp0=gpoly
+def ringpoly(L):                                        # 島や岬の多い輪：線で分けた面のうち、偶奇で内側のものを集める
+    ls=[LineString(arcs[q]) for q in L if len(arcs[q])>1];u=unary_union(ls);c=np.concatenate([np.c_[a[:-1],a[1:]] for a in (arcs[q].astype(float) for q in L) if len(a)>1]);r=[]
+    for f in polygonize(u):
+        t=f.representative_point();y=t.y+1.23e-4;k=((c[:,1]>y)!=(c[:,3]>y));x=c[k,0]+(y-c[k,1])*(c[k,2]-c[k,0])/(c[k,3]-c[k,1])
+        if (x>t.x).sum()%2:r.append(f)
+    return unary_union(r)
+RL={}
+def gpoly(L):
+    k=RL.get(id(L))
+    return k if k is not None else _gp0(L)
+for g in fixes.RING:RL[id(ga[g])]=ringpoly(ga[g]);print('輪',g,round(RL[id(ga[g])].area),RL[id(ga[g])].geom_type)
 # 湖の形（地図に描いているのと同じ線）
 import re
-b_=open('/home/claude/lite/index.html').read();b_=re.search(r'"land":"([^"]*)"',b_).group(1);LK=[]
+b_=open('/home/claude/lite/index.html').read();b_=re.search(r'"land":"([^"]*)"',b_).group(1);LK=[];LND=[]
 for d in b_.split('M')[1:]:
     v=[int(float(x)) for x in re.findall(r'-?\d+\.?\d*',d)];q=np.cumsum(np.array(v[:len(v)//2*2]).reshape(-1,2),0)
-    if len(q)>3:LK.append(Polygon(np.c_[q[:,0],-q[:,1]]).buffer(0))
+    if len(q)>3:LND.append(q);LK.append(Polygon(np.c_[q[:,0],-q[:,1]]).buffer(0))
+LANDB=None
 LW=[]
 for _,b in fixes.WATER:
     z=max((l for l in LK if b[0]*100-200<l.bounds[0] and l.bounds[2]<b[2]*100 and my(b[1])<l.centroid.y<my(b[3])),key=lambda l:l.area);z=max(z.geoms,key=lambda t:t.area) if hasattr(z,'geoms') else z;LW.append(z);print('湖',z.bounds,round(z.area))
@@ -112,11 +127,17 @@ for _ in range(6):
     for y in ad:poly[y]=gpoly(ga[y]);Z.add(y)
 print('すき間',len(GP))
 GRD=[p.boundary for p in GP]
+LANDB=shapely.make_valid(unary_union([Polygon(np.c_[q[:,0],-q[:,1]]).buffer(0) for q in LND]))
 for g in fixes.STRIP:
     if g not in poly:poly[g]=gpoly(ga[g]);Z.add(g)
     print('帯',g,round(poly[g].area),[LineString(arcs[q]).length for q in ga[g]][:3])
     if poly[g].is_empty:continue
     x0,y0,x1,y1=[int(v) for v in poly[g].bounds]
+    if g in fixes.RING:                                 # 内海をぐるっと囲む大きな輪：岸の近くだけを0.3度ごとに切る
+        nl=LANDB.intersection(shapely.box(x0-9,y0-9,x1+9,y1+9)).buffer(5);GRD.append(nl.boundary.intersection(poly[g]));q_=poly[g].intersection(nl)
+        for x in range(x0//30*30,x1+30,30):GRD.append(LineString([(x,y0-5),(x,y1+5)]).intersection(q_))
+        for y in range(y0//30*30,y1+30,30):GRD.append(LineString([(x0-5,y),(x1+5,y)]).intersection(q_))
+        continue
     for x in range(x0//12*12,x1+12,12):GRD.append(LineString([(x,y0-5),(x,y1+5)]).intersection(poly[g]))
     for y in range(y0//12*12,y1+12,12):GRD.append(LineString([(x0-5,y),(x1+5,y)]).intersection(poly[g]))
 print('切る区画',len(Z),round(time.time()-t0,1))
