@@ -26,10 +26,10 @@ s_=collections.defaultdict(list)
 for a,A,B in arcs:
     for g in(A,B):
         if g>=0:s_[g].append(a)
-GC={}
+GC={};GT={}
 import re
 for g,l in s_.items():
-    b=np.concatenate(l);GC[g]=((b[:,0].min()+b[:,0].max())/200,ilat(-(b[:,1].min()+b[:,1].max())/2))
+    b=np.concatenate(l);GT[g]=ilat(-b[:,1].min());GC[g]=((b[:,0].min()+b[:,0].max())/200,ilat(-(b[:,1].min()+b[:,1].max())/2))
 _ga=json.load(open('/home/claude/build/ga.json')) if False else None
 UK,FR,DE,IT,PT,BE,ES='イギリス','フランス','ドイツ帝国','イタリア','ポルトガル海上帝国','ベルギー王国','スペイン帝国'
 K={'NGA':[('イギリス領ナイジェリア',UK)],'GHA':[('イギリス領黄金海岸',UK)],'SLE':[('シエラレオネ（イギリス領）',UK)],'GMB':[('ガンビア（イギリス領）',UK)],'KEN':[('ケニア（イギリス領東アフリカ）',UK)],'UGA':[('ウガンダ（イギリス保護領）',UK)],'SDN':[('スーダン（英・エジプト共同統治）',UK)],'SDS':[('スーダン（英・エジプト共同統治）',UK)],'SOM':[('イギリス領ソマリランド',UK)],'SOL':[('イギリス領ソマリランド',UK)],'TZA':[('タンガニーカ（イギリス委任統治領）',UK)],'CMR':[('カメルーン（イギリス委任統治領）',UK)],'LBY':[('リビア（英仏の占領下）',UK)],'ERI':[('エリトリア（イギリスの管理下）',UK)]}
@@ -109,6 +109,35 @@ _p=lambda n:add(n,n,'ppl')
 _gl=[-2500,_p('古極北小道具文化'),-800,_p('ドーセット文化'),1150,_p('イヌイット'),1921,add('グリーンランド（デンマーク領）','デンマーク','dep'),1941,add('アメリカ合衆国（占領下）','アメリカ合衆国（占領下）',''),1946,add('グリーンランド（デンマーク領）','デンマーク','dep'),1979,add('グリーンランド（デンマーク自治領）','デンマーク','dep')]
 for g,(lo,la) in GC.items():
     if lo<-17 and la>67:T[g]=list(_gl)
+# ---- 唐の羈縻支配：直接おさめた所と、都護府を通したゆるい支配を分ける ----
+def _at(t,y):
+    o=-1
+    for i in range(0,len(t),2):
+        if t[i]<=y:o=t[i+1]
+        else:break
+    return o
+def _set(t,y0,y1,f):          # y0〜y1年の持ち主を f(年,持ち主) で書きかえる
+    ys=sorted({v for v in t[0::2]}|{y0,y1+1});r=[];p=-1
+    for y in ys:
+        o=_at(t,y);o=f(y,o) if y0<=y<=y1 else o
+        if o!=p:r+=[y,o];p=o
+    return r
+_n=lambda n:next(i for i in range(len(N)) if N[i]==n)
+_ta=_n('唐');_et=_n('東突厥');_t2=_n('突厥（第二可汗国）');_xy=add('薛延陀','薛延陀','')
+_jn,_jw,_je=[add('唐の羈縻支配地（%s）'%x,SV[_ta] or '唐','dep') for x in('安北・単于都護府など','安西・北庭都護府など','安東都護府など')];_c=collections.Counter()
+for g,(lo,la) in GC.items():
+    if not(55<lo<135 and 30<la<56):continue
+    t=T[g]
+    if _ta not in t[1::2] and _t2 not in t[1::2]:continue
+    ste=_at(t,629)==_et and _at(t,632)==_et or lo<104 and la>43.2 and lo>=88
+    if ste:
+        t=_set(t,630,646,lambda y,o:(_xy if la>=44.6 or la>=44 and GT[g]>45.1 else _jn) if o in(_ta,_et) else o);t=_set(t,647,681,lambda y,o:_jn if o==_ta else o);_c['北']+=1
+    if _at(t,700)==_t2:t=_set(t,682,699,lambda y,o:_t2 if o<0 or ST[o]=='ppl' or o in(_ta,_jn) else o)
+    if lo<93.3 and la>35:
+        q=_at(t,669);t=_set(t,620,790,lambda y,o:(q if lo<66 and q!=_ta and y<668 else _jw) if o==_ta else o);_c['西']+=1
+    if lo>123.6 and la<43.5:t=_set(t,655,755,lambda y,o:_je if o==_ta else o);_c['東']+=1
+    T[g]=t
+print('唐',_c)
 print('植民地の名前',len(chg),sum(chg.values()));print('のこり',un.most_common(25))
 def dp(P,tol):
     n=len(P);keep=np.zeros(n,bool);keep[0]=keep[-1]=True;st=[(0,n-1)]
