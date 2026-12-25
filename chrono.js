@@ -2,7 +2,7 @@
 {
 const $=id=>document.getElementById(id);
 const H_=s=>esc(String(s==null?"":s));
-const RGN=[["we","西ヨーロッパ"],["nr","北ヨーロッパ"],["ce","中央ヨーロッパ"],["se","南ヨーロッパ・地中海"],["ee","東ヨーロッパ・ロシア"],["me","西アジア"],["na","北アフリカ"],["af","アフリカ"],["ca","中央アジア"],["sa","南アジア"],["ea","東アジア"],["sea","東南アジア"],["oc","オセアニア"]];
+const RGN=[["we","西ヨーロッパ"],["nr","北ヨーロッパ"],["ce","中央ヨーロッパ"],["se","南ヨーロッパ・地中海"],["ee","東ヨーロッパ・ロシア"],["me","西アジア"],["na","北アフリカ"],["af","アフリカ"],["ca","中央アジア"],["sa","南アジア"],["ea","東アジア"],["sea","東南アジア"],["oc","オセアニア"],["nam","北アメリカ"],["lam","中南アメリカ"]];
 const RGN_N=Object.fromEntries(RGN);
 const EURO=new Set(["we","nr","ce","se","ee"]);
 const reduceMo=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;

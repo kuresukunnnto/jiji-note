@@ -1,6 +1,6 @@
 import json,collections
 Q=[];seen=set()
-for f in 'abc':
+for f in 'abcd':
     for n,l in enumerate(open(f+'.txt',encoding='utf8'),1):
         a=l.rstrip('\n').split('|');assert len(a)==8,(f,n,l)
         w=a[6].split(';');assert len(w)==3 and a[5] not in w and len(set(w))==3,(f,n,a[5],w)

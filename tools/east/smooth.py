@@ -1,6 +1,6 @@
 # 国境線のカクカク（長い直線・階段・とがった角）を、つながりを保ったまま自然な線に直す
 import json,subprocess,math,numpy as np,time,os,shutil,sys
-t0=time.time();P='/home/claude/lite/borders.js';RAW='/home/claude/east/borders_fix.js'
+t0=time.time();P='/home/claude/lite/borders.js';RAW='/home/claude/east/borders_fix2.js'
 C=json.loads(subprocess.run(['node','-e',"const m={};new Function('self',require('fs').readFileSync('%s','utf8'))(m);process.stdout.write(JSON.stringify(m.CLDATA))"%RAW],capture_output=True,text=True).stdout)
 AL="0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";MM={c:i for i,c in enumerate(AL)}
 def dv(st):
@@ -30,6 +30,7 @@ for s in range(0,nA,4000):
     x,y=a[:,i24],b[:,i24];pin[k]|=(sv[x]!=sv[y])&~ppl[x]&~ppl[y]
 pin|=(ever&~early_vis&(mla<38)&(mlo<100))         # 植民地時代の、本当にまっすぐな国境
 pin|=(mlo>112)&(mla<-10.5)                          # オーストラリアの州境
+pin|=(mlo<-26)&np.array([bool((np.abs(np.diff(a,axis=0)).max(1)[np.abs(np.diff(a,axis=0)).min(1)<4]>250).any()) for a in arcs])   # 緯線・経線にそった国境
 print('arcs',nA,'pinned',pin.sum(),'outer',out.sum(),round(time.time()-t0,1))
 # 点のつながり：端の点は座標で共有
 H=4.;node={};X=[];L0=[];fix=[];ids=[]

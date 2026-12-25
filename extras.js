@@ -109,7 +109,7 @@ pbody.addEventListener("pointerdown",e=>{if(life&&e.target.closest("[data-life]"
 
 
 /* ---------- 人物レイヤー ---------- */
-if(typeof PEOPLE_EAST!=="undefined")PEOPLE.push(...PEOPLE_EAST);
+if(typeof PEOPLE_EAST!=="undefined")PEOPLE.push(...PEOPLE_EAST);if(typeof PEOPLE_AM!=="undefined")PEOPLE.push(...PEOPLE_AM);
 let peopleOn=true;
 const pLayer=document.createElement("div");pLayer.className="ppl-layer";const ovBox=document.createElement("div");ovBox.className="ovbox";$("mapwrap").appendChild(ovBox);window.OVBOX=ovBox;ovBox.appendChild(pLayer);
 const pCard=document.createElement("div");pCard.className="ppl-card";pCard.hidden=true;ovBox.appendChild(pCard);
