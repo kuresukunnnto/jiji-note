@@ -1,8 +1,32 @@
-# 動く世界史地図
+# Lemma 地歴公民
 
-ヨーロッパ・中東・北アフリカ・インドの国境の移り変わりを、年ごとに見られる地図です。
-出来事の一覧、同時代年表、クイズつき。
+世界史・日本史・地理・公民を、解説から論述まで1つで学べる参考書アプリです。形式は [Lemma 数学](https://kuresukunnnto.github.io/Moreira/) にそろえ、もとの「動く世界史地図」はそのまま教材の地図として使えます。
 
 公開ページ: https://kuresukunnnto.github.io/jiji-note/
 
+## できること
+
+- 路線図(世界史と日本史は時代をそろえて表示)から単元を開き、解説・用語・例題・演習へ進む。太字は赤シートで隠せる
+- 問題集(基礎・標準・発展)、模試、60秒ダッシュ、論述、用語カード、奥の手
+- まちがえた理由と定着度からの弱点分析、試験日から逆算する学習計画
+- 地図室: 動く世界史地図(`map.html`)、世界マップ(`world.html`)、日本マップ(`japan.html`)、世界と日本の年表、用語集
+
+学習記録は端末のブラウザ(localStorage の `lemma-chireki-v1`)に残ります。Lemma 数学の記録とは別です。
+
+## 教材を直す・足す
+
+本文は `js/data/` にあります。1行に1項目の書き方で、くわしくは `js/data/parse.js` の先頭を見てください。
+
+- `world1〜3.js` `japan1〜2.js` `geo.js` `geo2.js` `civ.js` … 単元、年表、用語、例題
+- `waza.js` … 奥の手 / `essay.js` … 論述(世界史の37題は、地図のクイズ用データ `quiz-*.js` にある)
+- 記録は「単元.種類.番号」で残るので、用語や例題は単元の最後に足す
+
+直したら `npm test` で、答えの漏れや選択肢の重複、オフライン用の一覧の抜けを確かめます。`js/` にファイルを足したときは `sw.js` の一覧にも足してください。
+
+地図は `map.html#h:1815,-12,34,50,64`(年,西,南,東,北)、`world.html#w:clim/all`、`japan.html#j:ind/zone` の形で、見たい所を直接開けます。
+
+## 地図のデータ
+
 国境データ: Cliopatria（Seshat Global History Databank、CC BY 4.0、加工あり）・historical-basemaps（A. Ourednik）・地形: Natural Earth
+
+`tools/` は地図のデータをつくるための道具です。中の `index.html` は、いまの `map.html` を指します。
