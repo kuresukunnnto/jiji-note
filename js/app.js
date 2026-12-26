@@ -1,7 +1,7 @@
 // 画面の切りかえと各ページ
 import { $, $$, esc, rich, icon, toast, ask, copy, saveFile, fmtTime, ansHTML, tabs, tabOf, setTab } from './ui/dom.js';
 import { VER, check, watch } from './ui/update.js';
-import { UNITS, CHU, CHU_EX, CHU_COUNT, SETS, sibs, UNIT, GEN, EX, EXNO, ESS, ESS_BY_ID, WAZA, WAZA_BY_ID, LINES, LV, MOCKS, SPRINT, BOOKS, TOTAL, COUNT, byLine, wazaOf, wazaUnit, makeMock, makeSet, newSeed, problem, choose, unitKeys, valid, validItem, pages, bookItem, fy, norm, cut } from './core/bank.js';
+import { KT, KTQ, PAPERS, ktSlot, ktItems, ktRounds, ktMock, UNITS, CHU, CHU_EX, CHU_COUNT, SETS, sibs, UNIT, GEN, EX, EXNO, ESS, ESS_BY_ID, WAZA, WAZA_BY_ID, LINES, LV, MOCKS, SPRINT, BOOKS, TOTAL, COUNT, byLine, wazaOf, wazaUnit, makeMock, makeSet, newSeed, problem, choose, unitKeys, valid, validItem, pages, bookItem, fy, norm, cut } from './core/bank.js';
 import * as store from './core/store.js';
 import * as player from './ui/player.js';
 import * as WK from './core/weak.js';
@@ -34,7 +34,7 @@ function home() {
     ${ses ? `<button class="resume" data-go="play"><b>${esc(ses.title)}の続きから</b><span>${ses.more ? `${ses.i + 1}問目` : `${ses.i + 1} / ${ses.items.length}問目`}${ses.limit ? `　残り ${fmtTime(Math.max(0, ses.limit - ses.used))}` : ''}</span></button>` : ''}
     <div class="quick">${Q.map(([n, ic, a, c]) => `<button ${a}>${icon(ic)}<span>${n}</span>${c ? `<em>${c > 99 ? '99+' : c}</em>` : ''}</button>`).join('')}</div>
     ${plan.homeCard()}${tewaza()}
-    <section class="full"><h2>路線図</h2>${maps()}</section><section class="full"><div class="tiles">${tile('e', '二次の論述', `400字まで${ESS.length}題。東大・一橋などの形の模試も`)}${tile('chu', '中学の復習', `地理・歴史・公民の${CHU.length}単元を、抜けがないか確かめる`)}</div></section></div>`;
+    <section class="full"><h2>路線図</h2>${maps()}</section><section class="full"><div class="tiles">${tile('kt', '共通テスト', `本番と同じ構成・60分の模試と、大問ごとの演習`)}${tile('e', '二次の論述', `400字まで${ESS.length}題。東大・一橋などの形の模試も`)}${tile('chu', '中学の復習', `地理・歴史・公民の${CHU.length}単元を、抜けがないか確かめる`)}</div></section></div>`;
 }
 const picked = new Set();
 /** 日替わりの奥の手 */
@@ -123,7 +123,8 @@ function drill() {
   const S = subs(), M = MOCKS.filter(m => S.includes(m.line) || (m.id === 'm' && S.includes('j')));
   main.innerHTML = head('演習', `用語・並べかえ・正誤・論述。${COUNT.toLocaleString()}項目から何度でも`) + `<div class="wrap">
     <section><h2>問題集<small>${TOTAL.toLocaleString()}問</small></h2><div class="spines">${BOOKS.map(b => `<a class="b${b.id}" href="#b-${b.id}"><i>${b.mark}</i><b>${b.name}</b></a>`).join('')}<a class="b4" href="#e"><i>赤</i><b>論述</b></a><a class="b5" href="#cards"><i>語</i><b>カード</b></a></div></section>
-    <section id="mocks"><h2>模試</h2><div class="shelf">${M.map(m => `<button class="tile" data-mock="${m.id}"><b>${esc(m.name)}</b><span>${esc(m.note)}</span><em>${m.n}題・${m.min}分</em></button>`).join('')}</div></section>
+    <section id="mocks"><h2>共通テスト</h2><div class="tiles">${PAPERS.filter(p => S.includes(p.line)).map(p => `<button class="tile l-${p.line}" data-kp="${p.id}"><b>${esc(p.name)}</b><span>本番と同じ構成の模試${ktRounds(p)}回分と、大問ごとの演習</span><em>${ktMin(p)}分・100点</em></button>`).join('')}</div></section>
+    <section><h2>知識の模試</h2><div class="shelf">${M.map(m => `<button class="tile" data-mock="${m.id}"><b>${esc(m.name)}</b><span>${esc(m.note)}</span><em>${m.n}題・${m.min}分</em></button>`).join('')}</div></section>
     <section><h2>60秒 用語ダッシュ</h2><div class="shelf sm">${S.map(l => `<a class="tile" href="#sprint-${l}"><b>${SPRINT[l][0]}</b><span>自己ベスト ${st().settings['sprint-' + l] || 0}問</span></a>`).join('')}</div></section>
     <section><h2>弱点と計画</h2><div class="tiles">${tile('chu', '中学の復習', `地理・歴史・公民の${CHU.length}単元。抜けている所をさがす`)}${tile('weak', '弱点分析', 'まちがえ方の傾向から、次の問題を選ぶ')}${tile('plan', '学習計画', '試験日から逆算して、毎日の課題を出す')}</div></section>
     <section><h2>自分で組み合わせる</h2><form id="cf"><fieldset><legend>単元</legend>${S.map(l => `<div class="ug sw"><button type="button" class="chip g" data-all="${l}">${LINES[l]} すべて</button>${byLine[l].map(u => `<button type="button" class="chip l-${l}" data-cu="${u.id}" aria-pressed="${cfg.units.has(u.id)}">${esc(u.name)}</button>`).join('')}</div>`).join('')}</fieldset>
@@ -164,6 +165,25 @@ const startSet = id => { const s = SETS.find(x => x.id === id); player.start({ t
 const essMocks = l => { const M = MOCKS.filter(m => m.line === l && ['et', 'eh', 'jt', 'jh', 'gt'].includes(m.id)); return M.length ? `<section><h2>時間をはかって解く</h2><div class="tiles">${M.map(m => `<button class="tile" data-mock="${m.id}"><b>${esc(m.name)}</b><span>${esc(m.note)}</span><em>${m.n}題・${m.min}分</em></button>`).join('')}</div></section>` : ''; };
 const essRows = L => `<ul class="hard">${L.map(e => { const r = st().ess[e.id]; return `<li><a href="#e-${e.id}" class="l-${UNIT[e.unit].line}"><span class="stars" aria-label="難度${e.lvl}">${'★'.repeat(e.lvl)}</span><b>${esc(e.q)}</b><span class="hm">${esc(UNIT[e.unit].name)}　${e.k === 'D' ? '資料　' : ''}${e.lim}字</span><em class="${r ? r.best >= 1 ? 'ok' : 'mid' : ''}">${r ? r.best >= 1 ? '○' : `${Math.round(r.best * 100)}点` : ''}</em></a></li>`; }).join('')}</ul>`;
 function essays() { const l = el || lastLine(), A = ESS.filter(e => UNIT[e.unit].line === l && !e.set), ks = EK.filter(([k]) => A.some(e => e.k === k)), f = ks.length > 1 && ks.some(([k]) => k === ek) ? ek : '', L = A.filter(e => !f || e.k === f).sort((a, b) => UNITS.indexOf(UNIT[a.unit]) - UNITS.indexOf(UNIT[b.unit])); main.innerHTML = head('論述', `${ESS.length}題。観点ごとに点がつくので、何が書けていないかがわかります`) + `<div class="fbar"><div class="wrap">${subChips(l, 'data-el')}${ks.length > 1 ? `<div class="chips sw">${[['', 'すべて'], ...ks].map(([k, n]) => `<button class="chip" data-ek="${k}" aria-pressed="${k === f}">${n}<small>${k ? A.filter(e => e.k === k).length : A.length}</small></button>`).join('')}</div>` : ''}</div></div><div class="wrap">${setRows(l) ? `<section><h2>大問で解く</h2><p class="lead">資料や図表を読み、設問に順に答えます。東大の二次に近い形ですが、問題はすべてこのアプリのオリジナルです。</p>${setRows(l)}</section>` : ''}${essMocks(l)}<section><h2>1題ずつ書く</h2>${essRows(L)}</section><section><h2>点を落とさない書き方</h2><ul class="ngl ok g2">${['「背景・経過・影響・比較」のどれを聞いているか、最初に印をつける', '使う用語を4〜5個並べ、矢印でつないでから書き始める', '主語を省かない。「だれが、だれに、何をしたか」を書く', '「進んだ」「広がった」だけで終わらず、その結果まで書く', '字数は指定の8割以上。足りないときは、理由を1文足す', '指定語句は、説明といっしょに使う。並べるだけでは点にならない'].map(t => `<li>${t}</li>`).join('')}</ul></section></div>`; }
+
+/* ---------- 共通テスト ---------- */
+let kp = '';
+const KTY = [['4', '長い文の正誤', '4つの文から正しいものを選ぶ'], ['2', 'X・Yの正誤', '2つの文を別々に判定する'], ['C', '組合せ', '語句や理由を2つ組み合わせる'], ['6', '年代の順', '3つの出来事を古い順に並べる'], ['M', '図表との対応', 'グラフや表のア〜ウを見分ける']];
+/** 大問の得点。最後に解いたときの結果で数える */
+const ktScore = s => { const L = s.q.map((_, i) => st().ess[`t.${s.id}.${i}`]); return { n: L.filter(Boolean).length, p: L.reduce((a, r, i) => a + (r?.last >= 1 ? s.pts[i] : 0), 0), full: s.pts.reduce((a, b) => a + b, 0) }; };
+const ktMin = p => p.slots.reduce((a, x) => a + x[2], 0);
+function kt() {
+  const p = PAPERS.find(x => x.id === kp) || PAPERS.find(x => x.line === lastLine()) || PAPERS[0], n = ktRounds(p), qs = Object.entries(KTQ).filter(([, x]) => p.slots.some(([id]) => id === x.s.slot)), rec = i => st().mocks.filter(m => m.name === `${p.name} 第${i + 1}回`).map(m => m.score);
+  main.innerHTML = head('共通テスト', `本番と同じ大問の数・配点・60分で通す。すべて書き下ろしの${KT.length}大問${Object.keys(KTQ).length}問`) + `<div class="fbar"><div class="wrap"><div class="chips sw">${PAPERS.map(x => `<button class="chip l-${x.line}" data-kp="${x.id}" aria-pressed="${x === p}">${esc(x.name)}</button>`).join('')}</div></div></div><div class="wrap l-${p.line}">
+    <section><h2>本番形式の模試</h2><div class="tiles">${Array.from({ length: n }, (_, i) => { const b = rec(i); return `<button class="tile l-${p.line}" data-km="${p.id}|${i}"><b>第${i + 1}回</b><span>${p.slots.length}大問・${p.slots.reduce((a, [id]) => a + ktSlot(id)[i].q.length, 0)}問・100点</span><em>${b.length ? `最高 ${Math.max(...b)}点` : `${ktMin(p)}分`}</em></button>`; }).join('')}</div><p class="lead" style="margin-top:12px">はじめて解く大問を残すため、時間のある日に通して解くのがおすすめです。${p.slots.some(([id]) => id === 'h') || p.slots.some(([id]) => id === 'p1') ? `第1問${p.slots[0][0] === 'h' ? 'の歴史総合は、世界史と日本史で同じ大問を使います。' : 'と第2問の公共は、倫理と政治・経済で同じ大問を使います。'}` : ''}</p></section>
+    <section><h2>大問ごとに解く</h2><ul class="ktr">${p.slots.map(([id, nm, min]) => `<li class="l-${p.line}"><h3>${esc(nm)}<small>${ktSlot(id)[0].pts.reduce((a, b) => a + b, 0)}点　目安${min}分</small></h3><div class="tiles">${ktSlot(id).map(s => { const r = ktScore(s); return `<button class="tile l-${p.line}" data-ks="${s.id}"><b>${esc(s.name)}</b><span>${s.q.length}問</span><em>${r.n ? r.n === s.q.length ? `${r.p}/${r.full}点` : `${r.n}/${s.q.length}問` : '未'}</em></button>`; }).join('')}</div></li>`).join('')}</ul></section>
+    <section><h2>設問の形ごとに解く</h2><div class="tiles">${KTY.map(([t, a, b]) => { const c = qs.filter(([, x]) => x.q.t === t).length; return c > 2 ? `<button class="tile l-${p.line}" data-kf="${p.id}|${t}"><b>${a}</b><span>${b}</span><em>${c}問から${Math.min(8, c)}問</em></button>` : ''; }).join('')}</div></section>
+    <section><h2>60分の使い方</h2><ol class="steps"><li><b>場面の題と設問を先に見る。</b>何を探せばよいかを決めてから、会話文と資料を読みます。</li><li><b>資料でわかることと、知識が必要なことを分ける。</b>資料に書いてあっても、設問の問いに答えていない選択肢は誤りです。</li><li><b>組合せは、確実なほうから決める。</b>1つ決まれば、選択肢は半分に減ります。</li><li><b>1問に2分以上かけない。</b>印をつけて先へ進み、最後の5分でもどります。</li></ol></section></div>`;
+}
+const startKtMock = async (id, i) => { const p = PAPERS.find(x => x.id === id), L = ktMock(p, i); if (await ask(`${p.name} 第${i + 1}回：${L.length}問・${ktMin(p)}分。始めますか?`, '始める')) player.start({ mode: 'mock', title: `${p.name} 第${i + 1}回`, back: 'kt', limit: ktMin(p) * 60, items: L }); };
+const startKtSet = id => { const s = KT.find(x => x.id === id); player.start({ title: s.name, back: 'kt', items: ktItems(s) }); };
+/** 同じ形の設問だけを集める。まだ解いていないもの、まちがえたものを先に出す */
+const startKtForm = (id, t) => { const p = PAPERS.find(x => x.id === id), w = k => { const r = st().ess[k]; return !r ? 0 : r.last < 1 ? 1 : 2; }, L = Object.entries(KTQ).filter(([, x]) => x.q.t === t && p.slots.some(([s]) => s === x.s.slot)).map(([k]) => ({ k, o: w(k) + Math.random() * .9 })).sort((a, b) => a.o - b.o).slice(0, 8); player.start({ title: KTY.find(x => x[0] === t)[1], back: 'kt', items: L.map(({ k }) => ({ k, seed: 1 + Math.floor(Math.random() * 998) })) }); };
 
 /* ---------- 中学の復習 ---------- */
 /** 分野ごとに、どの単元からも同じ数ずつ出す確認テスト */
@@ -260,7 +280,7 @@ function appPage() { main.innerHTML = head('ホーム画面に追加', 'アプ�
 
 /* ---------- ルーター ---------- */
 let prev = '', hist = [];
-const TAB = [[/^(x|x-.*)$/, 'x'], [/^(w|w-.*)$/, 'w'], [/^(m|map-.*|tl|gl)$/, 'm'], [/^stats/, 'stats'], [/^(drill|sprint.*|b|b-.*|e|e-.*|weak|chu|cards.*|mock.*)$/, 'drill'], [/^play/, '']];
+const TAB = [[/^(x|x-.*)$/, 'x'], [/^(w|w-.*)$/, 'w'], [/^(m|map-.*|tl|gl)$/, 'm'], [/^stats/, 'stats'], [/^(drill|sprint.*|b|b-.*|e|e-.*|weak|chu|kt|cards.*|mock.*)$/, 'drill'], [/^play/, '']];
 function route() {
   const h = decodeURIComponent(location.hash.slice(1)) || 'home', enter = h === 'play' && prev !== 'play'; if (prev === 'play' && h !== 'play') player.leave(); if (h !== prev) { hist.push(prev); hist = hist.slice(-30); } prev = h;
   main.onclick = main.oninput = main.onchange = main.onkeydown = null; document.body.classList.toggle('playing', h === 'play'); document.body.classList.toggle('lab', h.startsWith('map-')); document.body.classList.toggle('redon', !!st().settings.red);
@@ -270,7 +290,7 @@ function route() {
   else if (r && a === 'b') { const [n, ...id] = r.split('-'); book(+n, id.join('-')); }
   else if (r && a === 'e') { const e = ESS_BY_ID[r]; if (!e) return essays(); swap('e'); el = UNIT[e.unit].line; player.start({ title: '論述', back: 'e', items: [{ k: 'e.' + r, seed: 0 }] }); }
   else if (r && a === 'sprint') { swap('drill'); startSprint(r); } else if (r && a === 'mock') { swap('drill'); drill(); askMock(r); }
-  else ({ home, drill, stats, search, cards: () => cards(), x: examples, w: waza, m: mapRoom, tl: timeline, gl: glossary, b: books, e: essays, weak, chu, plan: () => plan.page(main), app: appPage }[h] || home)();
+  else ({ home, drill, stats, search, cards: () => cards(), x: examples, w: waza, m: mapRoom, tl: timeline, gl: glossary, b: books, e: essays, weak, chu, kt, plan: () => plan.page(main), app: appPage }[h] || home)();
   if (h !== 'play' || enter) scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
@@ -279,7 +299,7 @@ document.addEventListener('click', async e => {
   const rb = e.target.closest('.redon .rs b'); if (rb) { rb.classList.toggle('op'); return; }
   const t = e.target.closest('button,a'); if (!t) return; const d = t.dataset, press = s => $$(s).forEach(b => b.setAttribute('aria-pressed', b === t));
   if (d.plan) { if (await plan.click(d, planGo)) { const y = scrollY; prev === 'home' ? home() : plan.page(main); scrollTo(0, y); } return; }
-  if (d.go) go(d.go); else if (d.start) startUnit(d.start); else if (d.set) startSet(d.set); else if (d.chu) { const [e2, n] = d.chu.split('|'); chuTest(e2, +n); } else if (d.skill) { const { u, g } = GEN[d.skill]; player.start({ title: g.ex ? `${u.name}　例題` : `${u.name}　${g.name}`, back: ['stats', 'weak'].includes(prev) || /^[wx]-/.test(prev) ? prev : 'u-' + u.id, ...(g.count > 1 || g.id === 'o' ? { more: { keys: [d.skill] } } : {}), items: [{ k: d.skill, seed: newSeed(d.skill) }] }); }
+  if (d.go) go(d.go); else if (d.start) startUnit(d.start); else if (d.set) startSet(d.set); else if (d.kp) { kp = d.kp; prev === 'kt' ? kt() : go('kt'); } else if (d.km) { const [a, i] = d.km.split('|'); startKtMock(a, +i); } else if (d.ks) startKtSet(d.ks); else if (d.kf) startKtForm(...d.kf.split('|')); else if (d.chu) { const [e2, n] = d.chu.split('|'); chuTest(e2, +n); } else if (d.skill) { const { u, g } = GEN[d.skill]; player.start({ title: g.ex ? `${u.name}　例題` : `${u.name}　${g.name}`, back: ['stats', 'weak'].includes(prev) || /^[wx]-/.test(prev) ? prev : 'u-' + u.id, ...(g.count > 1 || g.id === 'o' ? { more: { keys: [d.skill] } } : {}), items: [{ k: d.skill, seed: newSeed(d.skill) }] }); }
   else if (d.pick) { picked.has(d.pick) ? picked.delete(d.pick) : picked.add(d.pick); home(); } else if (d.sub) { const S = new Set(subs()); S.has(d.sub) && S.size > 1 ? S.delete(d.sub) : S.add(d.sub); store.setting('subs', L4.filter(l => S.has(l))); stats(); }
   else if (d.mock) askMock(d.mock); else if (d.bgo) { const [i, id] = d.bgo.split('|'); startBook(+i, id); } else if (d.bg) { const [i, id, n] = d.bg.split('|'); startBook(+i, id, +n); }
   else if (d.cu) { cfg.units.has(d.cu) ? cfg.units.delete(d.cu) : cfg.units.add(d.cu); t.setAttribute('aria-pressed', cfg.units.has(d.cu)); } else if (d.all) { const us = byLine[d.all].map(u => u.id), on = us.every(u => cfg.units.has(u)); us.forEach(u => on ? cfg.units.delete(u) : cfg.units.add(u)); $$('[data-cu]').forEach(b => b.setAttribute('aria-pressed', cfg.units.has(b.dataset.cu))); }

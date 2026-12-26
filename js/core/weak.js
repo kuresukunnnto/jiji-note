@@ -10,7 +10,7 @@ export const CAUSE = {
   read: ['問題の読みちがい', '「正しいもの」「誤っているもの」に印をつけ、選択肢は主語と時代から先に確かめましょう。'],
 };
 /** 答え方から、つまずきの種類を推しはかる。本人が選び直せる */
-export const guess = (k, r) => { const t = k.split('.')[1]; return !(r.inputs || []).some(v => v !== '' && v != null) ? 'know' : t === 'o' ? 'time' : /^x/.test(t) ? 'why' : t === 'w' ? 'know' : 'mix'; };
+export const guess = (k, r) => { const t = k.split('.')[1]; return !(r.inputs || []).some(v => v !== '' && v != null) ? 'know' : k.startsWith('t.') ? 'read' : t === 'o' ? 'time' : /^x/.test(t) ? 'why' : t === 'w' ? 'know' : 'mix'; };
 const w = (t, now) => Math.pow(.5, (now - t) / (21 * DAY)); // 3週間で重みが半分
 /** 種類ごとの弱さ 0〜。解いたことのないものは対象にしない */
 export function ranking(now = Date.now()) {
