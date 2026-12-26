@@ -1,6 +1,6 @@
 // 学習記録の保存・復習スケジュール・バックアップ
 // Lemma 数学と同じ住所(github.io)に置くので、保存の名前は必ず別にする
-const KEY = 'lemma-chireki-v1', SKEY = 'lemma-chireki-session', APP = 'lemma-chireki';
+const KEY = 'atlas-chireki-v1', SKEY = 'atlas-chireki-session', APP = 'atlas-chireki';
 const DAY = 86400000, GAP = [0, 1, 3, 7, 14, 30, 60];
 export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const fresh = () => ({ v: 1, skills: {}, ess: {}, wrong: {}, fav: {}, cards: {}, ex: {}, bk: {}, miss: [], plan: null, days: {}, mocks: [], settings: { goal: 20, theme: '', subs: [], t: 0 }, last: null });

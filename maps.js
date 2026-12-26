@@ -7,7 +7,7 @@ const f=location.pathname.split("/").pop().replace(/\.html$/,""),cur=f==="world"
 const ss={get(){try{return JSON.parse(sessionStorage.getItem(KEY)||"null");}catch(e){return null;}},set(v){try{sessionStorage.setItem(KEY,JSON.stringify(v));}catch(e){}},del(){try{sessionStorage.removeItem(KEY);}catch(e){}}};
 /* 設定で選んだ明るい・暗いを、ほかの地図でも使う */
 if(cur)try{const t=(JSON.parse(localStorage.getItem("wmap-prefs")||"{}")||{}).theme;if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}
-/* 教材(Lemma 地歴公民)の中で開いたときは、題の帯が教材側にあるので、教材へのリンクを出さない */
+/* 教材(Atlas 地歴公民)の中で開いたときは、題の帯が教材側にあるので、教材へのリンクを出さない */
 const framed=window.top!==window;
 const css=document.createElement("style");css.textContent=`
 .brand.mapsw{background:none;border:0;color:inherit;padding:6px 8px;margin:-6px -8px;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;text-align:left;min-height:40px;-webkit-tap-highlight-color:transparent}
@@ -34,7 +34,7 @@ const bt=document.createElement("button");bt.type="button";bt.className=old.clas
 bt.innerHTML=`<span class="nm">${PAGES[cur][1]}</span><svg class="cv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;if(sm)bt.appendChild(sm);
 bt.setAttribute("aria-haspopup","true");bt.setAttribute("aria-expanded","false");bt.setAttribute("aria-label",PAGES[cur][1]+"。ほかの地図に切り替える");old.replaceWith(bt);
 const bg=document.createElement("div");bg.className="mapmenu-bg";bg.hidden=true;
-bg.innerHTML=`<nav class="mapmenu" aria-label="地図の切り替え">${PAGES.map((p,i)=>`<a href="${p[0]}" data-i="${i}"${i===cur?' aria-current="page"':""}><span class="ic"><svg viewBox="0 0 24 24"><path d="${p[3]}"/></svg></span><span><b>${p[1]}</b><small>${p[2]}</small></span>${i===cur?'<svg class="ck" viewBox="0 0 24 24" aria-label="表示中"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':"<span></span>"}</a>`).join("")}${framed?"":`<a href="./" class="top"><span class="ic"><svg viewBox="0 0 24 24"><path d="M7 3v18M17 3v18M7 8c0 5 10 3 10 8"/></svg></span><span><b>Lemma 地歴公民</b><small>解説・例題・演習・論述の教材トップへ</small></span><span></span></a>`}</nav>`;
+bg.innerHTML=`<nav class="mapmenu" aria-label="地図の切り替え">${PAGES.map((p,i)=>`<a href="${p[0]}" data-i="${i}"${i===cur?' aria-current="page"':""}><span class="ic"><svg viewBox="0 0 24 24"><path d="${p[3]}"/></svg></span><span><b>${p[1]}</b><small>${p[2]}</small></span>${i===cur?'<svg class="ck" viewBox="0 0 24 24" aria-label="表示中"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':"<span></span>"}</a>`).join("")}${framed?"":`<a href="./" class="top"><span class="ic"><svg viewBox="0 0 24 24"><path d="M7 3v18M17 3v18M7 8c0 5 10 3 10 8"/></svg></span><span><b>Atlas 地歴公民</b><small>解説・例題・演習・論述の教材トップへ</small></span><span></span></a>`}</nav>`;
 document.body.appendChild(bg);const mn=bg.firstChild;
 const close=()=>{bg.hidden=true;bt.setAttribute("aria-expanded","false");};
 bt.addEventListener("click",()=>{if(!bg.hidden){close();return;}const r=bt.getBoundingClientRect();mn.style.top=r.bottom+6+"px";mn.style.left=Math.max(10,r.left)+"px";bg.hidden=false;bt.setAttribute("aria-expanded","true");mn.querySelector("a:not([aria-current])").focus({preventScroll:true});});

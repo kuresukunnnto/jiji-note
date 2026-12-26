@@ -1,6 +1,6 @@
 /* オフライン対応：教材のファイルは最初にまとめて保存し、地図は開いたファイルを端末に保存する。古い版は、新しい版を保存したときに消す */
 const CACHE="wmap-v2";
-/* 教材(Lemma 地歴公民)が動くのに必要なファイル。js/ を増やしたら足す(tests/content.test.mjs が抜けを調べる) */
+/* 教材(Atlas 地歴公民)が動くのに必要なファイル。js/ を増やしたら足す(tests/content.test.mjs が抜けを調べる) */
 const APP=["./","css/app.css","js/app.js","js/core/bank.js","js/core/plan.js","js/core/store.js","js/core/weak.js","js/data/civ.js","js/data/essay.js","js/data/geo.js","js/data/geo2.js","js/data/index.js","js/data/japan1.js","js/data/japan2.js","js/data/parse.js","js/data/waza.js","js/data/world1.js","js/data/world2.js","js/data/world3.js","js/ui/dom.js","js/ui/install.js","js/ui/plan.js","js/ui/player.js","icons/chireki-192.png","icons/chireki.svg","manifest.webmanifest",
  "quiz-data.js?v=202612312100","quiz-know.js?v=202612312100","quiz-east.js?v=202612312100","quiz-am.js?v=202612312100"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(APP.map(f=>new Request(f,{cache:"reload"})))).then(()=>self.skipWaiting()));});

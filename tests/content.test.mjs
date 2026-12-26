@@ -26,7 +26,7 @@ for (const e of B.ESS) { ok(UNIT[e.unit], `論述 ${e.id} の単元`); ok(e.mode
 // 地図の指定が、地図の側の項目にあるか
 const mapKeys = { w: 'world.html', j: 'japan.html' }; for (const u of UNITS.filter(u => /^[wj]:/.test(u.map))) { const h = fs.readFileSync(ROOT + mapKeys[u.map[0]], 'utf8'), [m, s] = u.map.slice(2).split('/'); ok(new RegExp(`\\b${m}:\\{n:"`).test(h), `${u.id} の地図の項目 ${m}`); if (s) ok(new RegExp(`\\b${s}:`).test(h), `${u.id} の地図の内訳 ${s}`); }
 // オフライン用の一覧に抜けがないか
-const sw = fs.readFileSync(ROOT + 'sw.js', 'utf8'), walk = d => fs.readdirSync(ROOT + d, { withFileTypes: true }).flatMap(x => x.isDirectory() ? walk(d + x.name + '/') : [d + x.name]);
+const sw = fs.readFileSync(ROOT + 'sw.js', 'utf8'), walk = d => fs.readdirSync(ROOT + d, { withFileTypes: true }).flatMap(x => x.isDirectory() ? walk(d + x.name + '/') : x.name.endsWith('.js') ? [d + x.name] : []);
 for (const f of walk('js/')) ok(sw.includes(`"${f}"`), `sw.js に ${f} がない`);
 for (const m of sw.match(/"[a-z0-9/_-]+\.(js|css|png|svg|webmanifest)[^"]*"/g)) ok(fs.existsSync(ROOT + m.slice(1, -1).split('?')[0]), `sw.js の ${m} がない`);
 const idx = fs.readFileSync(ROOT + 'index.html', 'utf8'); for (const m of idx.match(/quiz-[a-z]+\.js\?v=\d+/g)) ok(sw.includes(`"${m}"`), `版番号が index.html と sw.js でちがう: ${m}`);

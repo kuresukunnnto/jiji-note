@@ -3,7 +3,7 @@
 .assetsignore
 .wrangler
 node_modules
-package.json
+js/package.json
 wrangler.jsonc
 README.md
 tests
