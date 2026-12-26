@@ -20,6 +20,7 @@ export function record(key, score, { seed = null, sec = 0, kind = 'gen' } = {}) 
     k.due = k.box ? now + GAP[k.box] * DAY - 6 * 3600e3 : now;
     const w = key + '#' + seed; if (score < 1 && seed !== null) S.wrong[w] = { t: now, done: 0 }; else if (S.wrong[w]) S.wrong[w] = { t: now, done: 1 };
   } else {
+    if (kind === 'kt') { const w = key + '#' + seed; if (score < 1) S.wrong[w] = { t: now, done: 0 }; else for (const x in S.wrong) if (x.startsWith(key + '#')) S.wrong[x] = { t: now, done: 1 }; }
     const h = S.ess[key] ||= { n: 0, best: 0, last: 0, t: 0 }; h.n++; h.best = Math.max(h.best, score); h.last = score; h.t = now;
   }
   save();

@@ -1,8 +1,9 @@
 // 問題の台帳: 教材から問題を組み立て、単元・例題・模試・論述を同じ形で取り出す(画面には依存しない)
 import { UNITS, CHU, KNOW, CAPS, TERR, ESS, SETS } from '../data/index.js';
+import { KT, PAPERS } from '../data/kt.js';
 import { WAZA, WAZA_BY_ID } from '../data/waza.js';
 import { state } from './store.js';
-export { UNITS, CHU, SETS, ESS, WAZA, WAZA_BY_ID };
+export { UNITS, CHU, SETS, ESS, KT, PAPERS, WAZA, WAZA_BY_ID };
 export const LINES = { w: '世界史', j: '日本史', g: '地理', c: '公民' };
 export const LV = ['', '基本', '標準', '発展', '難関'];
 export const UNIT = Object.fromEntries([...UNITS, ...CHU].map(u => [u.id, u]));
@@ -67,9 +68,32 @@ export function newSeed(k, avoid = []) {
   let x = Math.random() * W.reduce((a, b) => a + b, 0), i = 0; while (i < n - 1 && (x -= W[i]) > 0) i++; return i * 1000 + 1 + Math.floor(Math.random() * 998);
 }
 export const itemOf = seed => Math.floor(seed / 1000);
-export const valid = k => k.startsWith('e.') ? !!ESS_BY_ID[k.slice(2)] : !!GEN[k];
-export const validItem = ({ k, seed }) => valid(k) && (k.startsWith('e.') || itemOf(seed) < GEN[k].g.count);
+export const valid = k => k.startsWith('e.') ? !!ESS_BY_ID[k.slice(2)] : k.startsWith('t.') ? !!KTQ[k] : !!GEN[k];
+export const validItem = ({ k, seed }) => valid(k) && (/^[et]\./.test(k) || itemOf(seed) < GEN[k].g.count);
+
+// ---- 共通テスト形式 ----
+export const KTQ = {}; KT.forEach(s => s.q.forEach((q, i) => { KTQ[`t.${s.id}.${i}`] = { s, q, i }; }));
+const SLOT = Object.fromEntries(PAPERS.flatMap(p => p.slots.map(([id, name, min]) => [id, { name, min }])));
+const PERM = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]], KTHINT = { 4: '選択肢は、主語・時代・因果の順に区切って確かめます。資料と合っていても、設問の問いに答えていないものは誤りです。', 2: '2つの文を別々に判定します。確実にわかる文を先に決めれば、選択肢は2つにしぼれます。', C: 'アとイのうち、自信のあるほうから先に決めて、選択肢を2つにしぼりましょう。', 6: 'いちばん古いもの、またはいちばん新しいものを1つ決めれば、選択肢は2つにしぼれます。', M: '特徴がいちばんはっきりしたものを1つ決めれば、選択肢は2つにしぼれます。' };
+function ktProblem(k, seed) {
+  const { s, q, i } = KTQ[k], r = rng(seed), out = { kind: 'kt', kt: s, sec: q.sec, first: q.first, pts: s.pts[i], slot: SLOT[s.slot].name, name: `${s.name}　問${i + 1}`, u: UNIT[q.unit], lv: 3, q: q.q, hint: KTHINT[q.t], sol: [q.sol] };
+  const fix = (choices, a) => [{ type: 'choice', choices, ans: String(choices.indexOf(a)) }];
+  if (q.t === '4') out.fields = [choice(r, q.a, q.w)];
+  else if (q.t === '2') { const f = v => `X　${v[0] === '○' ? '正' : '誤'}　　Y　${v[1] === '○' ? '正' : '誤'}`; out.rows = q.xy.map(([t], n) => ['XY'[n], t]); out.fields = fix(['○○', '○×', '×○', '××'].map(f), f(q.xy.map(x => x[1]))); }
+  else if (q.t === 'C') { const [a, b] = q.c.map(x => r.shuffle(x)), f = (x, y) => `ア　${x}\nイ　${y}`; out.fields = fix(a.flatMap(x => b.map(y => f(x, y))), f(q.c[0][0], q.c[1][0])); }
+  else if (q.t === '6') { const o = r.shuffle(q.o), N = 'ⅠⅡⅢ', f = p => p.map(n => N[n]).join(' → '); out.rows = o.map((t, n) => [N[n], t]); out.fields = fix(PERM.map(f), f(q.o.map(t => o.indexOf(t)))); }
+  else { const f = p => q.m.map((m, n) => `${m[0]}　${'アイウ'[p[n]]}`).join('\n'); out.fields = fix(PERM.map(f), f(q.m.map(m => 'アイウ'.indexOf(m[1])))); }
+  return out;
+}
+/** 大問を1つ、本番の順に。設問の並びは変えない */
+export const ktItems = s => s.q.map((_, i) => ({ k: `t.${s.id}.${i}`, seed: 1 + Math.floor(Math.random() * 998) }));
+export const ktSlot = id => KT.filter(s => s.slot === id);
+/** 模試の第n回(0から)。枠ごとに n 番目の大問を使う。回数は、いちばん少ない枠に合わせる */
+export const ktRounds = p => Math.min(...p.slots.map(([id]) => ktSlot(id).length));
+export const ktMock = (p, n) => p.slots.flatMap(([id]) => ktItems(ktSlot(id)[n]));
+
 export function problem({ k, seed }) {
+  if (k.startsWith('t.')) return ktProblem(k, seed);
   if (k.startsWith('e.')) { const e = ESS_BY_ID[k.slice(2)]; return { kind: 'ess', ess: e, q: e.q, name: e.name || '論述', u: UNIT[e.unit], lv: e.lvl, fields: [], hint: `使う用語の例: ${e.words.join('、')}`, sol: [e.model] }; }
   const { u, g } = GEN[k], i = itemOf(seed); if (!(i < g.count)) throw new Error(`${k} に項目${i}はない`);
   return { ...g.make(u, i, rng(seed)), kind: 'gen', name: g.ex ? '例題' + EXNO[k] : g.name, u, lv: g.lv };

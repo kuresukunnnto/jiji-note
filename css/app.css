@@ -310,3 +310,15 @@ section{margin:24px 0}
 .seth{margin:18px 0 8px}button.tile em{display:block}
 .qmeta .lv{flex:none}
 @media(max-width:959px){.esa:placeholder-shown:not(:focus){height:88px;min-height:0}}
+
+/* 共通テスト形式 */
+.stim{border-bottom:2px solid var(--ink);padding:0 0 12px;margin:0 0 14px}.stim h3{font:700 16.5px/1.7 var(--head);margin:4px 0 10px}
+.say{display:grid;grid-template-columns:4.200em minmax(0,1fr);gap:8px;margin:0 0 8px;font:500 16px/1.8 var(--head)}.say b{font-weight:700;color:var(--ln)}
+.qno{margin-right:.6em;color:var(--ln)}.play .q{scroll-margin-top:12px}
+.fkey{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0 0;padding:0;list-style:none;font-size:14px}.fkey li{display:flex;align-items:center;gap:6px}.fkey i{width:16px;height:16px;background:currentColor;outline:1px solid currentColor}
+.f-map svg,.f-bar svg{max-width:600px;margin:0 auto}
+.ktr{display:grid;gap:8px;padding:0;margin:0;list-style:none}.ktr li{border:1px solid var(--rule);border-left:3px solid var(--ln);border-radius:3px;padding:10px 12px}.ktr h3{font:700 16px/1.5 var(--head);margin:0 0 6px;display:flex;justify-content:space-between;gap:10px}.ktr h3 small{font:400 13px/1.8 var(--body);color:var(--sub);white-space:nowrap}
+.bl{display:inline-block;border:1.5px solid currentColor;padding:0 .7em;margin:0 .25em;line-height:1.35;font-weight:700}
+/* 資料と選択肢が長いので、選択肢を画面の下に固定しない。ボタンだけを残す */
+@media(max-width:959px) and (orientation:portrait),(max-width:959px) and (min-height:561px){.kt .dock{position:static;box-shadow:none;border-top:0;padding-top:0;padding-bottom:0}.kt #acts{position:sticky;bottom:0;background:var(--paper);padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px));z-index:5}}
+@media(min-width:960px){.kt .dock{max-height:calc(100dvh - 56px);overflow-y:auto}}
