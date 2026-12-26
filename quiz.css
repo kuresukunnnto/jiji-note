@@ -94,6 +94,7 @@ body.qz-on .qzp{display:flex}
 .qz-fb .v{display:block;font-weight:800;font-size:16px;margin-bottom:2px}
 .qz-fb.ng .v{color:var(--qz-ng)}.qz-fb .v.ok{color:var(--qz-ok)}.qz-fb.half .v{color:var(--qz-gold)}
 .qz-fb small{color:var(--ink-2);font-size:12.5px}
+.qz-src{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:14px;line-height:1.85}.qz-src b{display:block;font-size:13px;margin-bottom:4px}
 .qz-ta{width:100%;min-height:190px;border:1.5px solid var(--line);border-radius:12px;padding:12px;font:16px/1.8 var(--f-body);background:var(--panel);color:var(--ink);resize:vertical}
 .qz-ta:focus{outline:2px solid var(--accent);border-color:var(--accent)}
 .qz-cnt{font-size:12px;color:var(--ink-2);text-align:right;font-variant-numeric:tabular-nums;margin-top:4px}

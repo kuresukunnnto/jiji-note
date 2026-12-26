@@ -378,7 +378,7 @@ function renderQ(){
   if(q.sub)h+=`<div class="qz-sub">${q.sub}</div>`;
   if(q.kind==="mc")h+=`<div class="qz-opts" id="qzopts">${q.choices.map((c,i)=>`<button data-i="${i}"><kbd>${i+1}</kbd><span>${H_(c)}</span></button>`).join("")}</div>`;
   else if(q.kind==="tap")h+=`<div class="qz-tapbox keep" id="qztb"><span id="qztm">地図を動かして、答えの場所をタップしてください。</span><span class="sp"></span><button class="qz-btn pri" id="qzok" disabled>ここで決定</button></div>`;
-  else if(q.kind==="essay"){const e=q.es;h+=`<div class="qz-words">${e.words.map(w=>`<span data-w="${H_(w)}">${H_(w)}</span>`).join("")}</div><div class="qz-sub">指定語句をすべて使い、${e.lim}字程度で答えなさい。</div><textarea class="qz-ta" id="qzta" placeholder="ここに解答を書く"></textarea><div class="qz-cnt" id="qzcnt">0 / ${e.lim}字</div><div class="qz-row"><button class="qz-btn pri" id="qzsub">採点する</button><span class="sp"></span><button class="qz-btn" id="qzgive">模範解答を見る</button></div>`;}
+  else if(q.kind==="essay"){const e=q.es;h+=`${e.src?`<div class="qz-src"><b>${H_(e.src[0])}</b>${H_(e.src[1]).replace(/\n/g,"<br>")}</div>`:""}<div class="qz-words">${e.words.map(w=>`<span data-w="${H_(w)}">${H_(w)}</span>`).join("")}</div><div class="qz-sub">指定語句をすべて使い、${e.lim}字程度で答えなさい。</div><textarea class="qz-ta" id="qzta" placeholder="ここに解答を書く"></textarea><div class="qz-cnt" id="qzcnt">0 / ${e.lim}字</div><div class="qz-row"><button class="qz-btn pri" id="qzsub">採点する</button><span class="sp"></span><button class="qz-btn" id="qzgive">模範解答を見る</button></div>`;}
   h+=`<div id="qzfb"></div><div class="qz-row keep" id="qzact"><button class="qz-btn" id="qzquit">終了して結果へ</button><span class="sp"></span><button class="qz-btn seal" id="qznext" hidden>次の問題 ▶</button></div>`;
   qb.innerHTML=h;qb.scrollTop=0;
   if(q.kind==="tap"&&mobileMQ.matches)qp.classList.add("mini");
@@ -430,7 +430,7 @@ function answerEssay(give){const q=QZ.q,e=q.es;if(QZ.revealed)return;const ta=$(
   <small>${give?"白紙で模範解答を表示しました。":`${g.n}字。${g.lenMsg}${g.miss.length?`未使用の指定語句：${g.miss.map(H_).join("、")}（各−0.5点）`:"指定語句はすべて使えています。"}`}</small>
   <ul class="qz-pts">${g.res.map(r=>`<li class="${r.hit?"y":"n"}"><i>${r.hit?"○":"×"}</i><span>${H_(r.l)}</span><em>${r.w}点</em></li>`).join("")}</ul>
   <small>キーワードで判定する自動採点です。内容の正しさや論理のつながりは、模範解答と見比べて確かめてください。</small>
-  <div class="qz-sec">模範解答</div><div class="qz-model">${H_(e.model)}</div></div>`;}
+  <div class="qz-sec">模範解答</div><div class="qz-model">${H_(e.model)}</div>${e.ng?`<div class="qz-sec">点を落としやすいところ</div><div class="qz-sub">${H_(e.ng)}</div>`:""}</div>`;}
 
 /* ---- 結果 ---- */
 const TTL=[["地図帳を開こう","見習いの旅人","旅慣れた人","地理の優等生","入門クリア"],["駆け出しの旅人","バックパッカー","熟練の旅人","歴史地理の通","標準マスター"],["果敢な挑戦者","熟練の旅人","国境線の目利き","歴史地理の猛者","難関突破"],["果敢な挑戦者","国境線の目利き","欧州地理の達人","生きる地図帳","欧州地理マスター"]];

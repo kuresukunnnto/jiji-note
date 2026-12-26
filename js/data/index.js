@@ -28,5 +28,5 @@ const capUnit = ([, n, lat, lon]) => CU[n] || (lon < -30 ? 'g-amer' : lon > 110 
 caps.filter(c => capN[c[1]] === 1 && c[4] <= 3).forEach(c => { (CAPS[capUnit(c)] ||= []).push(c); });
 /** 地形の名前: [名, 種類, 緯度, 経度, 難しさ, 説明] */
 export const TERR = (G.QZ_TERR || []).filter(t => t[5] && t[4] <= 3);
-/** 論述。模範解答より短い字数の指定にならないようにそろえる */
-export const ESS = [...(G.QZ_ESSAY || []).map((e, i) => ({ id: 'w' + (i + 1), unit: ESSAY_UNIT[i], lvl: e.lvl, lim: e.lim, q: e.q, words: e.words, model: e.model, pts: e.pts })), ...ESSAYS].map(e => ({ ...e, lim: Math.max(e.lim, Math.ceil(e.model.length / 10) * 10) }));
+/** 論述。k は形式(L=300字 / S=60〜120字 / D=資料。ないものは150〜250字)。id は順番で決まるので、QZ_ESSAY の途中に足さない */
+export const ESS = [...(G.QZ_ESSAY || []).map((e, i) => ({ id: 'w' + (i + 1), unit: e.u || ESSAY_UNIT[i], k: e.k || 'M', lvl: e.lvl, lim: e.lim, q: e.q, words: e.words, model: e.model, pts: e.pts, src: e.src, plan: e.plan, ng: e.ng })), ...ESSAYS];

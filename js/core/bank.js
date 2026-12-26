@@ -107,9 +107,15 @@ export const MOCKS = [
   { id: 'g', name: '地理 総合', line: 'g', note: '系統地理と地誌から広く', n: 25, min: 30, make: r => mix(r, ids('g'), 17, 0, 8) },
   { id: 'ce', name: '公共・倫理', line: 'c', note: '青年期・思想と、政治のしくみ', n: 20, min: 25, make: r => mix(r, civ('倫理', '政治'), 12, 0, 8) },
   { id: 'cs', name: '公共・政治経済', line: 'c', note: '憲法と政治、経済、国際関係', n: 20, min: 25, make: r => mix(r, civ('政治', '経済', '国際'), 12, 0, 8) },
-  { id: 'ew', name: '世界史 論述', line: 'w', note: '論述を2題。採点は自動の判定と自己採点', n: 2, min: 40, make: r => r.shuffle(ESS.filter(e => UNIT[e.unit].line === 'w')).slice(0, 2).map(e => ({ k: 'e.' + e.id, seed: 0 })) },
+  { id: 'ew', name: '世界史 論述', line: 'w', note: '論述を2題。採点は自動の判定と自己採点', n: 2, min: 40, make: r => r.shuffle(ESS.filter(e => UNIT[e.unit].line === 'w' && e.k === 'M')).slice(0, 2).map(e => ({ k: 'e.' + e.id, seed: 0 })) },
+  { id: 'et', name: '世界史 東大形式', line: 'w', note: '300字を2題と、60〜120字を6題。資料つきも出る', n: 8, min: 75, make: todai },
   { id: 'ej', name: '日本史 論述', line: 'j', note: '論述を2題。採点は自動の判定と自己採点', n: 2, min: 40, make: r => r.shuffle(ESS.filter(e => UNIT[e.unit].line === 'j')).slice(0, 2).map(e => ({ k: 'e.' + e.id, seed: 0 })) },
 ];
+/** 東大の第1問・第2問に近い組み合わせ。300字2題と、60〜120字6題(うち資料つき2題)。同じ単元は重ねない */
+function todai(r) {
+  const used = new Set(), get = (k, n) => { const L = []; for (const e of r.shuffle(ESS.filter(e => e.k === k))) if (L.length < n && !used.has(e.unit)) { used.add(e.unit); L.push(e); } return L; };
+  return [...get('L', 2), ...get('D', 2), ...get('S', 4)].map(e => ({ k: 'e.' + e.id, seed: 0 }));
+}
 export const makeMock = (m, seed) => m.make(rng(seed));
 /** 60秒ダッシュ。すぐ答えられる四択だけを使う */
 export const SPRINT = Object.fromEntries(Object.entries(LINES).map(([l, n]) => [l, [n + 'の用語', byLine[l].map(u => u.id + '.t')]]));
