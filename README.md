@@ -11,7 +11,7 @@
 - まちがえた理由と定着度からの弱点分析、試験日から逆算する学習計画
 - 地図室: 動く世界史地図(`map.html`)、世界マップ(`world.html`)、日本マップ(`japan.html`)、世界と日本の年表、用語集
 
-学習記録は端末のブラウザ(localStorage の `atlas-chireki-v1`)に残ります。Lemma 数学の記録とは別です。
+学習記録は端末のブラウザ(localStorage の `lemma-chireki-v1`)に残ります。Lemma 数学の記録とは別です。
 
 ## 教材を直す・足す
 

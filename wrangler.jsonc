@@ -3,5 +3,6 @@
   "name": "jiji-note",
   "compatibility_date": "2026-12-17",
   "observability": { "enabled": true },
-  "assets": { "directory": "." }
+  "assets": { "directory": "." },
+  "previews": {}
 }
