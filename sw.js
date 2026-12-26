@@ -2,7 +2,7 @@
 const CACHE="wmap-v2";
 /* 教材(Atlas 地歴公民)が動くのに必要なファイル。js/ を増やしたら足す(tests/content.test.mjs が抜けを調べる) */
 const APP=["./","css/app.css","js/app.js","js/core/bank.js","js/core/plan.js","js/core/store.js","js/core/weak.js","js/data/civ.js","js/data/essay.js","js/data/geo.js","js/data/geo2.js","js/data/index.js","js/data/japan1.js","js/data/japan2.js","js/data/parse.js","js/data/waza.js","js/data/world1.js","js/data/world2.js","js/data/world3.js","js/ui/dom.js","js/ui/install.js","js/ui/plan.js","js/ui/player.js","icons/chireki-192.png","icons/chireki.svg","manifest.webmanifest",
- "quiz-data.js?v=202612312100","quiz-know.js?v=202612312100","quiz-east.js?v=202612312100","quiz-am.js?v=202612312100"];
+ "quiz-data.js?v=202612312200","quiz-know.js?v=202612312200","quiz-east.js?v=202612312200","quiz-am.js?v=202612312200","quiz-ron.js?v=202612312200"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(APP.map(f=>new Request(f,{cache:"reload"})))).then(()=>self.skipWaiting()));});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith("wmap-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 async function save(c,req,res){

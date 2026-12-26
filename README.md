@@ -18,7 +18,7 @@
 本文は `js/data/` にあります。1行に1項目の書き方で、くわしくは `js/data/parse.js` の先頭を見てください。
 
 - `world1〜3.js` `japan1〜2.js` `geo.js` `geo2.js` `civ.js` … 単元、年表、用語、例題
-- `waza.js` … 奥の手 / `essay.js` … 論述(世界史の37題は、地図のクイズ用データ `quiz-*.js` にある)
+- `waza.js` … 奥の手 / `essay.js` … 日本史・地理・公民の論述。世界史の論述は地図のクイズ用データ `quiz-*.js` にあり、300字・60〜120字・資料つきの問題は `quiz-ron.js` に足す
 - 記録は「単元.種類.番号」で残るので、用語や例題は単元の最後に足す
 
 直したら `node tests/content.test.mjs` と `node tests/study.test.mjs` で、答えの漏れや選択肢の重複、オフライン用の一覧の抜けを確かめます。`js/` にファイルを足したときは `sw.js` の一覧にも足してください。

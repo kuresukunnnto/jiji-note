@@ -22,7 +22,8 @@ for (const [a, b] of [['ヴェルサイユ体制', 'ベルサイユ体制'], ['�
 for (const m of B.MOCKS) for (let s = 1; s <= 30; s++) { const L = B.makeMock(m, s); ok(L.length === m.n && L.every(B.validItem), `模試 ${m.id} が${L.length}題`); ok(new Set(L.map(x => x.k + Math.floor(x.seed / 1000))).size === L.length, `模試 ${m.id} に同じ問題`); }
 for (const w of B.WAZA) ok(UNIT[w.unit] && GEN[w.drill] && w.why.length >= 2, `奥の手 ${w.id}`);
 ok(new Set(B.ESS.map(e => e.id)).size === B.ESS.length, '論述のidが重複');
-for (const e of B.ESS) { ok(UNIT[e.unit], `論述 ${e.id} の単元`); ok(e.model.length <= e.lim, `論述 ${e.id} の字数`); ok(e.pts.every(p => p.length === 3 && p[1].length && p[2] > 0), `論述 ${e.id} の観点`); if (!e.id.startsWith('w')) ok(B.essCheck(e, e.model).every(Boolean), `論述 ${e.id} の模範解答が観点を満たさない`); ok(e.words.every(w => e.id.startsWith('w') || e.model.includes(w)), `論述 ${e.id} の指定語句`); }
+const flat = t => t.replace(/[=＝・]/g, '');
+for (const e of B.ESS) { ok(UNIT[e.unit], `論述 ${e.id} の単元`); ok(e.model.length <= e.lim, `論述 ${e.id} の字数`); ok(e.pts.every(p => p.length === 3 && p[1].length && p[2] > 0), `論述 ${e.id} の観点`); ok(B.essCheck(e, e.model).every(Boolean), `論述 ${e.id} の模範解答が観点を満たさない`); ok(e.words.every(w => flat(e.model).includes(flat(w))), `論述 ${e.id} の指定語句`); if (e.plan) ok(e.ng && e.model.length >= e.lim * (e.k === 'L' ? .9 : .75) && (e.k === 'D') === !!e.src, `論述 ${e.id} の形`); }
 // 地図の指定が、地図の側の項目にあるか
 const mapKeys = { w: 'world.html', j: 'japan.html' }; for (const u of UNITS.filter(u => /^[wj]:/.test(u.map))) { const h = fs.readFileSync(ROOT + mapKeys[u.map[0]], 'utf8'), [m, s] = u.map.slice(2).split('/'); ok(new RegExp(`\\b${m}:\\{n:"`).test(h), `${u.id} の地図の項目 ${m}`); if (s) ok(new RegExp(`\\b${s}:`).test(h), `${u.id} の地図の内訳 ${s}`); }
 // オフライン用の一覧に抜けがないか
