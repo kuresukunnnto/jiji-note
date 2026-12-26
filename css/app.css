@@ -30,6 +30,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;ba
 #nav a{display:grid;justify-items:center;gap:1px;padding:8px 0 7px;font:700 13px/1.3 var(--body);color:var(--sub);text-decoration:none}
 #nav a[aria-current=page]{color:var(--ink);box-shadow:inset 0 3px 0 var(--ink)}
 .playing #nav{display:none}.playing{padding-bottom:0}
+#upd{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));max-width:520px;margin:auto;display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--paper);color:var(--ink);border:1px solid var(--ink);border-radius:4px;padding:10px 12px;font-weight:700;font-size:15px;z-index:55}#upd .btn{flex:none}.playing #upd{display:none}
 #toast{position:fixed;left:50%;bottom:86px;transform:translate(-50%,12px);background:var(--ink);color:var(--paper);padding:11px 18px;border-radius:4px;font-weight:700;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:90vw}#toast.on{opacity:1;transform:translate(-50%,0)}
 dialog.ask{border:0;border-radius:4px;padding:22px;max-width:min(380px,90vw);background:var(--paper);color:var(--ink)}dialog.ask::backdrop{background:#0c0e22a0}dialog.ask .row{justify-content:flex-end;margin-bottom:0}
 
@@ -301,3 +302,11 @@ section{margin:24px 0}
 .wz2 .wz>span b,.wzs .wz>span b,.wz>span b{display:inline;font:inherit;font-weight:700;color:var(--ink);margin:0}.mapb span b{color:var(--ink)}
 .hmap .hs{height:104px}.choice:disabled{color:var(--ink);opacity:1;cursor:default}
 @media(min-width:960px),(orientation:landscape) and (max-height:560px){.hmap,.hm2.two .hmap{--sw:minmax(80px,1fr)}.lab #nav{height:auto}}
+
+/* 論述の図表と大問 */
+.fig{margin:14px 0;border:1px solid var(--rule);border-radius:3px;padding:12px 12px 10px}.fig figcaption{font:700 15px/1.6 var(--head);margin:0 0 6px}.fig>p{margin:6px 0 0;font-size:13px;line-height:1.6;color:var(--sub)}
+.fig svg{display:block;width:100%;height:auto;font-family:var(--body)}.f-line svg,.f-svg svg{max-width:560px;margin:0 auto}.fcl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.fcl svg{max-width:300px;margin:0 auto}
+.ftb{overflow-x:auto}.ftb table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.5}.ftb th,.ftb td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:left;font-variant-numeric:tabular-nums}.ftb thead th{border-bottom:1px solid var(--ink);font-size:14px}.ftb tbody th{font-weight:700}
+.seth{margin:18px 0 8px}button.tile em{display:block}
+.qmeta .lv{flex:none}
+@media(max-width:959px){.esa:placeholder-shown:not(:focus){height:88px;min-height:0}}

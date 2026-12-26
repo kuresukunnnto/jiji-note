@@ -1,6 +1,7 @@
 // 画面の切りかえと各ページ
 import { $, $$, esc, rich, icon, toast, ask, copy, saveFile, fmtTime, ansHTML, tabs, tabOf, setTab } from './ui/dom.js';
-import { UNITS, UNIT, GEN, EX, EXNO, ESS, ESS_BY_ID, WAZA, WAZA_BY_ID, LINES, LV, MOCKS, SPRINT, BOOKS, TOTAL, COUNT, byLine, wazaOf, wazaUnit, makeMock, makeSet, newSeed, problem, choose, unitKeys, valid, validItem, pages, bookItem, fy, norm, cut } from './core/bank.js';
+import { VER, check, watch } from './ui/update.js';
+import { UNITS, CHU, CHU_EX, CHU_COUNT, SETS, sibs, UNIT, GEN, EX, EXNO, ESS, ESS_BY_ID, WAZA, WAZA_BY_ID, LINES, LV, MOCKS, SPRINT, BOOKS, TOTAL, COUNT, byLine, wazaOf, wazaUnit, makeMock, makeSet, newSeed, problem, choose, unitKeys, valid, validItem, pages, bookItem, fy, norm, cut } from './core/bank.js';
 import * as store from './core/store.js';
 import * as player from './ui/player.js';
 import * as WK from './core/weak.js';
@@ -11,7 +12,7 @@ const ST = ['未学習', '学習中', 'もう少し', '定着'], L4 = Object.key
 /** 使う科目。選んでいないときは全部 */
 const subs = () => { const s = (st().settings.subs || []).filter(l => LINES[l]); return s.length ? s : L4; };
 const myUnits = () => UNITS.filter(u => subs().includes(u.line));
-const neigh = u => { const a = byLine[u.line], i = a.indexOf(u); return [a[i - 1], a[i + 1]]; };
+const neigh = u => { const a = sibs(u), i = a.indexOf(u); return [a[i - 1], a[i + 1]]; };
 export const go = h => { if (location.hash === '#' + h) route(); else location.hash = '#' + h; };
 const theme = () => { const t = st().settings.theme; if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; mapTheme(); };
 const split = k => { const [a, b] = k.split('#'); return { k: a, seed: +b }; };
@@ -20,7 +21,7 @@ const wrongs = () => store.wrongList().filter(k => validItem(split(k))), favs = 
 /* ---------- ホーム ---------- */
 /** 次におすすめの単元 */
 function nextUnit() {
-  const last = UNIT[st().last]; if (last && subs().includes(last.line)) { if (store.level(last) < 3) return last; const L = byLine[last.line], n = L.slice(L.indexOf(last)).find(u => store.level(u) < 3); if (n) return n; }
+  const last = UNIT[st().last]; if (last && !last.chu && subs().includes(last.line)) { if (store.level(last) < 3) return last; const L = byLine[last.line], n = L.slice(L.indexOf(last)).find(u => store.level(u) < 3); if (n) return n; }
   return myUnits().find(u => store.level(u) < 3) || myUnits()[0];
 }
 function home() {
@@ -33,7 +34,7 @@ function home() {
     ${ses ? `<button class="resume" data-go="play"><b>${esc(ses.title)}の続きから</b><span>${ses.more ? `${ses.i + 1}問目` : `${ses.i + 1} / ${ses.items.length}問目`}${ses.limit ? `　残り ${fmtTime(Math.max(0, ses.limit - ses.used))}` : ''}</span></button>` : ''}
     <div class="quick">${Q.map(([n, ic, a, c]) => `<button ${a}>${icon(ic)}<span>${n}</span>${c ? `<em>${c > 99 ? '99+' : c}</em>` : ''}</button>`).join('')}</div>
     ${plan.homeCard()}${tewaza()}
-    <section class="full"><h2>路線図</h2>${maps()}</section></div>`;
+    <section class="full"><h2>路線図</h2>${maps()}</section><section class="full"><div class="tiles">${tile('e', '二次の論述', `400字まで${ESS.length}題。東大・一橋などの形の模試も`)}${tile('chu', '中学の復習', `地理・歴史・公民の${CHU.length}単元を、抜けがないか確かめる`)}</div></section></div>`;
 }
 const picked = new Set();
 /** 日替わりの奥の手 */
@@ -61,17 +62,17 @@ const termList = (L, k = x => x) => `<dl class="trm">${L.map(x => { const t = k(
 /** 同じころの、もう一方の歴史 */
 function meanwhile(u) { const o = u.line === 'w' ? 'j' : u.line === 'j' ? 'w' : ''; if (!o || !u.ev.length) return ''; const a = u.ev[0].y, b = u.ev.at(-1).y, E = byLine[o].flatMap(x => x.ev.map(e => ({ ...e, u: x }))).filter(e => e.y >= a && e.y <= b).sort((x, y) => x.y - y.y), step = Math.max(1, Math.ceil(E.length / 8)), P0 = E.filter((_, i) => i % step === 0); return P0.length ? `<section class="l-${o}"><h2>同じころの${o === 'j' ? '日本' : '世界'}</h2><ul class="evl evs2">${P0.map(e => `<li><time>${fy(e.y)}</time><div><b>${rich(e.t)}</b><span><a href="#u-${e.u.id}">${esc(e.u.name)}</a></span></div></li>`).join('')}</ul></section>` : ''; }
 function unit(id) {
-  const u = UNIT[id]; if (!u) return home(); st().last = id; store.save(); const wz = wazaUnit(id), es = ESS.filter(e => e.unit === id), xs = EX.filter(e => e.u === u), red = !!st().settings.red;
+  const u = UNIT[id]; if (!u) return home(); st().last = id; store.save(); const wz = wazaUnit(id), es = ESS.filter(e => e.unit === id), xs = (u.chu ? CHU_EX : EX).filter(e => e.u === u), red = !!st().settings.red;
   const T = [['read', '解説'], ['term', `用語<small>${u.terms.length}</small>`], ['ex', `例題<small>${xs.length}</small>`], ['go', '演習']], tb = T.some(t => t[0] === tabOf('u', 'read')) ? tabOf('u', 'read') : 'read';
   const body = {
     read: () => `${mapBtn(u)}<div class="sheetbar"><h2>ポイント</h2><button class="chip" data-act="red" aria-pressed="${red}">赤シート</button></div><section class="rs"><div class="shelf read">${u.pts.map(([t, b], i) => `<article class="pt"><h3><small>${i + 1}/${u.pts.length}</small>${esc(t)}</h3><p>${rich(b)}</p></article>`).join('')}</div></section>
     ${u.ev.length ? `<section><h2>年表</h2>${evList(u.ev)}</section>` : ''}
-    <section class="rs"><h2>まちがえやすい所</h2><ul class="ngl g2">${u.ng.map(t => `<li>${rich(t)}</li>`).join('')}</ul></section>${wz.length ? `<section><h2>奥の手</h2><div class="wzs">${wz.map(wzCard).join('')}</div></section>` : ''}${meanwhile(u)}`,
+    <section class="rs"><h2>まちがえやすい所</h2><ul class="ngl g2">${u.ng.map(t => `<li>${rich(t)}</li>`).join('')}</ul></section>${wz.length ? `<section><h2>奥の手</h2><div class="wzs">${wz.map(wzCard).join('')}</div></section>` : ''}${u.chu ? `<section><h2>高校の内容へ進む</h2><div class="tiles">${u.next.map(x => tile('u-' + x, UNIT[x].name, LINES[UNIT[x].line] + '　' + UNIT[x].era, UNIT[x].line)).join('')}</div></section>` : meanwhile(u) + (CHU.some(c => c.next.includes(id)) ? `<section><h2>むずかしいと感じたら</h2><div class="tiles">${CHU.filter(c => c.next.includes(id)).map(c => tile('u-' + c.id, c.name, '中学の内容から確かめる', c.line)).join('')}</div></section>` : '')}`,
     term: () => `<div class="row"><button class="btn pri" data-go="cards-${id}">カードで覚える</button><button class="btn" data-skill="${id}.w">書いて確かめる</button></div>${termList(u.terms)}`,
     ex: () => `<section>${exRows(xs)}</section>`,
-    go: () => `<div class="quick q3"><button data-start="${id}">${icon('drill')}<span>おまかせ</span></button><button data-act="ten" data-u="${id}">${icon('clock')}<span>10問テスト</span></button><button data-go="b-1-${id}">${icon('book')}<span>問題集</span></button></div>${es.length ? `<section><h2>論述</h2>${essRows(es)}</section>` : ''}<section><h2>種類をしぼる</h2><ul class="skills">${u.gens.filter(g => !g.ex).map(g => { const k = st().skills[u.id + '.' + g.id]; return `<li><button data-skill="${u.id}.${g.id}"><span class="lvt v${g.lv}">${LV[g.lv]}</span><b>${esc(g.name)}</b><span class="mt" aria-label="定着度${Math.round((k?.s || 0) * 100)}%"><i style="width:${(k?.s || 0) * 100}%"></i></span><em>${k ? `${k.ok}/${k.n}` : '未'}</em></button></li>`; }).join('')}</ul></section>`,
+    go: () => `<div class="quick q3"><button data-start="${id}">${icon('drill')}<span>おまかせ</span></button><button data-act="ten" data-u="${id}">${icon('clock')}<span>10問テスト</span></button>${u.chu ? `<button data-skill="${id}.w">${icon('pen')}<span>書いて答える</span></button>` : `<button data-go="b-1-${id}">${icon('book')}<span>問題集</span></button>`}</div>${es.length ? `<section><h2>論述</h2>${essRows(es)}</section>` : ''}<section><h2>種類をしぼる</h2><ul class="skills">${u.gens.filter(g => !g.ex).map(g => { const k = st().skills[u.id + '.' + g.id]; return `<li><button data-skill="${u.id}.${g.id}"><span class="lvt v${g.lv}">${LV[g.lv]}</span><b>${esc(g.name)}</b><span class="mt" aria-label="定着度${Math.round((k?.s || 0) * 100)}%"><i style="width:${(k?.s || 0) * 100}%"></i></span><em>${k ? `${k.ok}/${k.n}` : '未'}</em></button></li>`; }).join('')}</ul></section>`,
   };
-  main.innerHTML = `<div class="hero slim uh1"><div class="wrap">${topbar()}<div class="uhd l-${u.line}"><p><i class="st s${store.level(u)}"></i>${esc(LINES[u.line])}線　${u.era}</p><h1>${esc(u.name)}</h1><button class="btn lt" data-start="${id}">解く</button></div><div class="nbs">${neigh(u).map((x, i) => x ? `<a href="#u-${x.id}">${i ? '' : icon('left')}<span>${esc(x.name)}</span>${i ? icon('right') : ''}</a>` : '<span></span>').join('')}</div></div></div>${tabs('u', T, tb)}<div class="wrap unit l-${u.line}">${body[tb]()}</div>`;
+  main.innerHTML = `<div class="hero slim uh1"><div class="wrap">${topbar()}<div class="uhd l-${u.line}"><p><i class="st s${store.level(u)}"></i>${u.chu ? '中学の復習' : esc(LINES[u.line]) + '線'}　${u.era}</p><h1>${esc(u.name)}</h1><button class="btn lt" data-start="${id}">解く</button></div><div class="nbs">${neigh(u).map((x, i) => x ? `<a href="#u-${x.id}">${i ? '' : icon('left')}<span>${esc(x.name)}</span>${i ? icon('right') : ''}</a>` : '<span></span>').join('')}</div></div></div>${tabs('u', T, tb)}<div class="wrap unit l-${u.line}">${body[tb]()}</div>`;
 }
 const startUnit = id => { const u = UNIT[id], keys = unitKeys(u), never = !store.mastery(u).tried, lvs = never ? [1, 2] : [1, 2, 3], k = choose(keys, never ? [1] : lvs); player.start({ title: u.name, back: 'u-' + id, more: { keys, lvs }, items: [{ k, seed: newSeed(k) }] }); };
 
@@ -87,8 +88,8 @@ function examples() {
   const b = $('.us [aria-pressed=true]'), r = b?.parentElement; if (b) r.scrollLeft = b.offsetLeft - r.offsetLeft - (r.clientWidth - b.clientWidth) / 2;
 }
 function example(k) {
-  if (!EXNO[k]) return examples(); const { u, g } = GEN[k], p = problem({ k, seed: 7 }), f = p.fields[0], w = wazaOf(k), i = EX.findIndex(e => e.k === k), a = EX[i - 1], b = EX[i + 1], m = store.exMark(k);
-  main.innerHTML = `<div class="hero slim"><div class="wrap">${topbar()}<p class="exh"><span>${LINES[u.line]}　例題 ${no3(EXNO[k])}</span><small>${esc(u.name)}　${LV[g.lv]}</small></p></div></div><div class="wrap ex l-${u.line}"><div>
+  if (!EXNO[k]) return examples(); const { u, g } = GEN[k], p = problem({ k, seed: 7 }), f = p.fields[0], w = wazaOf(k), XL = u.chu ? CHU_EX : EX, i = XL.findIndex(e => e.k === k), a = XL[i - 1], b = XL[i + 1], m = store.exMark(k);
+  main.innerHTML = `<div class="hero slim"><div class="wrap">${topbar()}<p class="exh"><span>${u.chu ? '中学' + u.era : LINES[u.line]}　例題 ${no3(EXNO[k])}</span><small>${esc(u.name)}　${LV[g.lv]}</small></p></div></div><div class="wrap ex l-${u.line}"><div>
     <div class="q">${rich(p.q)}</div><ul class="exch">${f.choices.map((c, j) => `<li>${'①②③④'[j]} ${rich(c)}</li>`).join('')}</ul></div>
     <div><section class="gd big"><p><b>指針</b>${rich(p.guide)}</p></section>
     <details class="exa"><summary>解答を見る</summary><div class="ans"><b>答え</b><span>${'①②③④'[+f.ans]} ${ansHTML(f)}</span></div><p>${rich(p.sol[0])}</p><p class="gd warn"><b>注意</b>${rich(p.warn)}</p></details>
@@ -124,7 +125,7 @@ function drill() {
     <section><h2>問題集<small>${TOTAL.toLocaleString()}問</small></h2><div class="spines">${BOOKS.map(b => `<a class="b${b.id}" href="#b-${b.id}"><i>${b.mark}</i><b>${b.name}</b></a>`).join('')}<a class="b4" href="#e"><i>赤</i><b>論述</b></a><a class="b5" href="#cards"><i>語</i><b>カード</b></a></div></section>
     <section id="mocks"><h2>模試</h2><div class="shelf">${M.map(m => `<button class="tile" data-mock="${m.id}"><b>${esc(m.name)}</b><span>${esc(m.note)}</span><em>${m.n}題・${m.min}分</em></button>`).join('')}</div></section>
     <section><h2>60秒 用語ダッシュ</h2><div class="shelf sm">${S.map(l => `<a class="tile" href="#sprint-${l}"><b>${SPRINT[l][0]}</b><span>自己ベスト ${st().settings['sprint-' + l] || 0}問</span></a>`).join('')}</div></section>
-    <section><h2>弱点と計画</h2><div class="tiles">${tile('weak', '弱点分析', 'まちがえ方の傾向から、次の問題を選ぶ')}${tile('plan', '学習計画', '試験日から逆算して、毎日の課題を出す')}</div></section>
+    <section><h2>弱点と計画</h2><div class="tiles">${tile('chu', '中学の復習', `地理・歴史・公民の${CHU.length}単元。抜けている所をさがす`)}${tile('weak', '弱点分析', 'まちがえ方の傾向から、次の問題を選ぶ')}${tile('plan', '学習計画', '試験日から逆算して、毎日の課題を出す')}</div></section>
     <section><h2>自分で組み合わせる</h2><form id="cf"><fieldset><legend>単元</legend>${S.map(l => `<div class="ug sw"><button type="button" class="chip g" data-all="${l}">${LINES[l]} すべて</button>${byLine[l].map(u => `<button type="button" class="chip l-${l}" data-cu="${u.id}" aria-pressed="${cfg.units.has(u.id)}">${esc(u.name)}</button>`).join('')}</div>`).join('')}</fieldset>
       <fieldset><legend>レベル</legend><div class="chips">${[1, 2, 3].map(l => `<button type="button" class="chip" data-cl="${l}" aria-pressed="${cfg.lv.has(l)}">${LV[l]}</button>`).join('')}</div></fieldset>
       <fieldset><legend>問題数</legend><div class="chips">${[5, 10, 15, 20, 30].map(n => `<button type="button" class="chip" data-cn="${n}" aria-pressed="${cfg.n === n}">${n}問</button>`).join('')}</div></fieldset>
@@ -155,9 +156,25 @@ const startBook = (i, id, from) => { const b = BOOKS.find(x => x.id === i), P0 =
 
 /* ---------- 論述 ---------- */
 let el = '', ek = '';
-const EK = [['L', '300字'], ['M', '150〜250字'], ['S', '60〜120字'], ['D', '資料を読む']];
+const EK = [['X', '400字'], ['L', '300字'], ['M', '150〜250字'], ['S', '60〜120字'], ['D', '資料・表を読む']];
+/** 大問で解く。図や資料を読み、設問に順に答える */
+const setRows = l => { const L = SETS.filter(s => s.line === l); return [...new Set(L.map(s => s.cat))].map(c => `<h3 class="seth">${c}</h3><div class="tiles">${L.filter(s => s.cat === c).map(s => { const r = s.items.map(i => st().ess[i]?.best).filter(v => v !== undefined); return `<button class="tile l-${l}" data-set="${s.id}"><b>${esc(s.name)}</b><span>${s.fig ? (s.src[1].startsWith('(1)') ? '資料文と' : '') + '図表' : '資料文'}　設問${s.items.length}つ　計${s.q.reduce((a, q) => a + q.lim, 0)}字</span>${r.length ? `<em>${r.length === s.items.length ? '平均' : `${r.length}/${s.items.length}問　`}${Math.round(r.reduce((a, b) => a + b, 0) / r.length * 100)}点</em>` : ''}</button>`; }).join('')}</div>`).join(''); };
+const startSet = id => { const s = SETS.find(x => x.id === id); player.start({ title: s.name, back: 'e', items: s.items.map(i => ({ k: 'e.' + i, seed: 0 })) }); };
+/** 二次の形をした模試への入り口 */
+const essMocks = l => { const M = MOCKS.filter(m => m.line === l && ['et', 'eh', 'jt', 'jh', 'gt'].includes(m.id)); return M.length ? `<section><h2>時間をはかって解く</h2><div class="tiles">${M.map(m => `<button class="tile" data-mock="${m.id}"><b>${esc(m.name)}</b><span>${esc(m.note)}</span><em>${m.n}題・${m.min}分</em></button>`).join('')}</div></section>` : ''; };
 const essRows = L => `<ul class="hard">${L.map(e => { const r = st().ess[e.id]; return `<li><a href="#e-${e.id}" class="l-${UNIT[e.unit].line}"><span class="stars" aria-label="難度${e.lvl}">${'★'.repeat(e.lvl)}</span><b>${esc(e.q)}</b><span class="hm">${esc(UNIT[e.unit].name)}　${e.k === 'D' ? '資料　' : ''}${e.lim}字</span><em class="${r ? r.best >= 1 ? 'ok' : 'mid' : ''}">${r ? r.best >= 1 ? '○' : `${Math.round(r.best * 100)}点` : ''}</em></a></li>`; }).join('')}</ul>`;
-function essays() { const l = el || lastLine(), A = ESS.filter(e => UNIT[e.unit].line === l), ks = EK.filter(([k]) => A.some(e => e.k === k)), f = ks.length > 1 && ks.some(([k]) => k === ek) ? ek : '', L = A.filter(e => !f || e.k === f).sort((a, b) => UNITS.indexOf(UNIT[a.unit]) - UNITS.indexOf(UNIT[b.unit])); main.innerHTML = head('論述', `${ESS.length}題。観点ごとに点がつくので、何が書けていないかがわかります`) + `<div class="fbar"><div class="wrap">${subChips(l, 'data-el')}${ks.length > 1 ? `<div class="chips sw">${[['', 'すべて'], ...ks].map(([k, n]) => `<button class="chip" data-ek="${k}" aria-pressed="${k === f}">${n}<small>${k ? A.filter(e => e.k === k).length : A.length}</small></button>`).join('')}</div>` : ''}</div></div><div class="wrap"><section>${essRows(L)}</section><section><h2>点を落とさない書き方</h2><ul class="ngl ok g2">${['「背景・経過・影響・比較」のどれを聞いているか、最初に印をつける', '使う用語を4〜5個並べ、矢印でつないでから書き始める', '主語を省かない。「だれが、だれに、何をしたか」を書く', '「進んだ」「広がった」だけで終わらず、その結果まで書く', '字数は指定の8割以上。足りないときは、理由を1文足す', '指定語句は、説明といっしょに使う。並べるだけでは点にならない'].map(t => `<li>${t}</li>`).join('')}</ul></section></div>`; }
+function essays() { const l = el || lastLine(), A = ESS.filter(e => UNIT[e.unit].line === l && !e.set), ks = EK.filter(([k]) => A.some(e => e.k === k)), f = ks.length > 1 && ks.some(([k]) => k === ek) ? ek : '', L = A.filter(e => !f || e.k === f).sort((a, b) => UNITS.indexOf(UNIT[a.unit]) - UNITS.indexOf(UNIT[b.unit])); main.innerHTML = head('論述', `${ESS.length}題。観点ごとに点がつくので、何が書けていないかがわかります`) + `<div class="fbar"><div class="wrap">${subChips(l, 'data-el')}${ks.length > 1 ? `<div class="chips sw">${[['', 'すべて'], ...ks].map(([k, n]) => `<button class="chip" data-ek="${k}" aria-pressed="${k === f}">${n}<small>${k ? A.filter(e => e.k === k).length : A.length}</small></button>`).join('')}</div>` : ''}</div></div><div class="wrap">${setRows(l) ? `<section><h2>大問で解く</h2><p class="lead">資料や図表を読み、設問に順に答えます。東大の二次に近い形ですが、問題はすべてこのアプリのオリジナルです。</p>${setRows(l)}</section>` : ''}${essMocks(l)}<section><h2>1題ずつ書く</h2>${essRows(L)}</section><section><h2>点を落とさない書き方</h2><ul class="ngl ok g2">${['「背景・経過・影響・比較」のどれを聞いているか、最初に印をつける', '使う用語を4〜5個並べ、矢印でつないでから書き始める', '主語を省かない。「だれが、だれに、何をしたか」を書く', '「進んだ」「広がった」だけで終わらず、その結果まで書く', '字数は指定の8割以上。足りないときは、理由を1文足す', '指定語句は、説明といっしょに使う。並べるだけでは点にならない'].map(t => `<li>${t}</li>`).join('')}</ul></section></div>`; }
+
+/* ---------- 中学の復習 ---------- */
+/** 分野ごとに、どの単元からも同じ数ずつ出す確認テスト */
+const chuTest = (era, n) => { const items = CHU.filter(u => !era || u.era === era).flatMap(u => makeSet(unitKeys(u).filter(k => !/\.o$/.test(k)), n)); player.start({ mode: 'mock', title: `中学の復習　${era || '全分野'}`, back: 'chu', limit: items.length * 50, items }); };
+function chu() {
+  const low = CHU.map(u => ({ u, ...store.mastery(u) })).filter(x => x.tried && x.m < .5).sort((a, b) => a.m - b.m).slice(0, 4), eras = [...new Set(CHU.map(u => u.era))];
+  main.innerHTML = head('中学の復習', `地理・歴史・公民の${CHU.length}単元、${CHU_COUNT}項目。高校の内容でつまずいたら、ここへ`) + `<div class="wrap">
+    <section><h2>抜けている所をさがす</h2><p class="lead">すべての単元から少しずつ出します。終わると、単元ごとの点が出ます。</p><div class="tiles"><button class="tile" data-chu="|1"><b>全分野</b><span>${CHU.length}単元から1問ずつ</span><em>${CHU.length}問</em></button>${eras.map(e => { const L = CHU.filter(u => u.era === e); return `<button class="tile l-${L[0].line}" data-chu="${e}|2"><b>${e}</b><span>${L.length}単元から2問ずつ</span><em>${L.length * 2}問</em></button>`; }).join('')}</div></section>
+    ${low.length ? `<section><h2>先に復習したい単元</h2><div class="tiles">${low.map(x => tile('u-' + x.u.id, x.u.name, `${x.u.era}　定着度${Math.round(x.m * 100)}%`, x.u.line)).join('')}</div></section>` : ''}
+    ${eras.map(e => `<section><h2>${e}</h2><p class="pre">${CHU.filter(u => u.era === e).map(u => `<a class="l-${u.line}" href="#u-${u.id}"><i class="st s${store.level(u)}"></i>${esc(u.name)}</a>`).join('')}</p></section>`).join('')}</div>`;
+}
 
 /* ---------- 用語カード ---------- */
 let cd = null;
@@ -227,7 +244,7 @@ function stats() {
     <section><h2>模試の記録</h2>${s.mocks.length ? `<table class="mk"><thead><tr><th>日付</th><th>模試</th><th>得点</th><th>時間</th></tr></thead><tbody>${s.mocks.slice(0, 20).map(m => `<tr><td>${new Date(m.t).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })}</td><td>${esc(m.name)}</td><td><b>${+m.score}</b>/${+m.max}</td><td>${fmtTime(+m.sec || 0)}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">模試を受けると、ここに得点が並びます。<a href="#drill">模試を選ぶ</a></p>'}</section>`
     : nt === 'set' ? `<section><h2>使う科目</h2><div class="chips">${L4.map(l => `<button class="chip l-${l}" data-sub="${l}" aria-pressed="${subs().includes(l)}">${LINES[l]}</button>`).join('')}</div></section><section><h2>設定</h2><div class="set"><label>1日の目標<select data-set="goal">${[10, 20, 30, 50, 80].map(n => opt(n, n + '問', s.settings.goal)).join('')}</select></label><label>画面の明るさ<select data-set="theme">${[['', '端末に合わせる'], ['light', '明るい'], ['dark', '暗い']].map(([v, n]) => opt(v, n, s.settings.theme)).join('')}</select></label></div>
       <div class="row"><button class="btn" data-act="export">記録をバックアップ</button><button class="btn" data-act="copyb">バックアップをコピー</button><button class="btn" data-act="import">読み込む</button><button class="btn" data-act="reset">記録を消す</button></div><div id="imp" hidden><textarea id="impt" rows="4" placeholder="バックアップの内容を貼り付け" aria-label="バックアップの内容"></textarea><div class="row"><input type="file" id="impf" accept=".json,application/json" aria-label="バックアップファイル"><button class="btn pri" data-act="doimport">統合する</button></div></div>
-      <p class="lead">記録はこの端末のブラウザだけに保存されます。機種変更の前にバックアップしてください。${standalone() ? '' : ' <a href="#app">ホーム画面に追加する</a>'}</p><p class="cite">Lemma 数学は<a href="https://kuresukunnnto.github.io/Moreira/">こちら</a>。記録は別々に保存されます。</p></section>`
+      <p class="lead">記録はこの端末のブラウザだけに保存されます。機種変更の前にバックアップしてください。${standalone() ? '' : ' <a href="#app">ホーム画面に追加する</a>'}</p><p class="cite">Lemma 数学は<a href="https://kuresukunnnto.github.io/Moreira/">こちら</a>。記録は別々に保存されます。</p></section><section><h2>アプリの版</h2><p>${VER}　<span class="cite">${esc(location.host)}</span></p><div class="row"><button class="btn" data-act="upd">新しい版を確かめる</button></div></section>`
     : (nt === 'wrong' ? wL : fl).length ? `${nt === 'wrong' ? '<div class="row"><button class="btn pri" data-act="allwrong">まとめて解き直す</button></div>' : ''}<ul class="plist">${(nt === 'wrong' ? wL : fl).slice(0, 60).map(row).join('')}</ul>` : `<p class="empty">${nt === 'wrong' ? 'まちがえた問題は、正解するまでここに残ります。' : '演習中に星を押した問題が、ここに並びます。'}</p>`}</div>`;
 }
 
@@ -235,17 +252,17 @@ function stats() {
 function search() {
   main.innerHTML = `<div class="hero slim"><div class="wrap">${topbar('さがす')}<input id="sq" class="sq" type="search" placeholder="例：冷戦、株仲間、1789、季節風" aria-label="さがす言葉"></div></div><div class="wrap" id="sr"></div>`;
   const f = () => { const v = $('#sq').value.trim(), q = norm(v), r = $('#sr'); if (!q) { r.innerHTML = `<section><div class="chips">${['革命', '土地制度', '条約', '宗教', '気候', '憲法', '1945', '貿易'].map(w => `<button class="chip" data-w="${w}">${w}</button>`).join('')}</div></section>`; return; } const has = s => norm(s).includes(q);
-    const us = UNITS.filter(u => has(u.name) || u.pts.some(p => has(p[0]) || has(p[1]))).slice(0, 10), ts = UNITS.flatMap(u => u.terms.map(t => ({ u, t }))).filter(({ t }) => has(t.n + t.alt.join(' ')) || (q.length > 1 && has(t.d))).sort((a, b) => has(b.t.n) - has(a.t.n)).slice(0, 16), ev = UNITS.flatMap(u => u.ev.map(e => ({ u, e }))).filter(({ e }) => fy(e.y) === v || String(e.y) === v || (q.length > 1 && has(e.t))).slice(0, 12), ws = WAZA.filter(w => has(w.name) || has(w.cue)).slice(0, 6), xs = EX.filter(({ g }) => has(g.ex.q) || has(g.ex.a)).slice(0, 12), es = ESS.filter(e => has(e.q)).slice(0, 8), sec = (n, h) => h ? `<section><h2>${n}</h2>${h}</section>` : '';
-    r.innerHTML = sec('単元', us.length && `<p class="pre">${us.map(u => `<a class="l-${u.line}" href="#u-${u.id}"><i class="st s${store.level(u)}"></i>${esc(u.name)}</a>`).join('')}</p>`) + sec('用語', ts.length && termList(ts, x => x.t)) + sec('出来事', ev.length && `<ul class="evl evs2">${ev.map(({ u, e }) => `<li class="l-${u.line}"><time>${fy(e.y)}</time><div><b>${rich(e.t)}</b><span><a href="#u-${u.id}">${esc(u.name)}</a></span></div></li>`).join('')}</ul>`) + sec('奥の手', ws.length && `<div class="wzs">${ws.map(wzCard).join('')}</div>`) + sec('例題', xs.length && exRows(xs)) + sec('論述', es.length && essRows(es)) || '<p class="empty">見つかりませんでした。短い言葉でさがしてみてください。</p>'; };
+    const AU = [...UNITS, ...CHU], us = AU.filter(u => has(u.name) || u.pts.some(p => has(p[0]) || has(p[1]))).slice(0, 10), ts = AU.flatMap(u => u.terms.map(t => ({ u, t }))).filter(({ t }) => has(t.n + t.alt.join(' ')) || (q.length > 1 && has(t.d))).sort((a, b) => has(b.t.n) - has(a.t.n)).slice(0, 16), ev = UNITS.flatMap(u => u.ev.map(e => ({ u, e }))).filter(({ e }) => fy(e.y) === v || String(e.y) === v || (q.length > 1 && has(e.t))).slice(0, 12), ws = WAZA.filter(w => has(w.name) || has(w.cue)).slice(0, 6), xs = EX.filter(({ g }) => has(g.ex.q) || has(g.ex.a)).slice(0, 12), es = ESS.filter(e => has(e.q)).slice(0, 8), sec = (n, h) => h ? `<section><h2>${n}</h2>${h}</section>` : '';
+    r.innerHTML = sec('単元', us.length && `<p class="pre">${us.map(u => `<a class="l-${u.line}" href="#u-${u.id}"><i class="st s${store.level(u)}"></i>${u.chu ? '中学　' : ''}${esc(u.name)}</a>`).join('')}</p>`) + sec('用語', ts.length && termList(ts, x => x.t)) + sec('出来事', ev.length && `<ul class="evl evs2">${ev.map(({ u, e }) => `<li class="l-${u.line}"><time>${fy(e.y)}</time><div><b>${rich(e.t)}</b><span><a href="#u-${u.id}">${esc(u.name)}</a></span></div></li>`).join('')}</ul>`) + sec('奥の手', ws.length && `<div class="wzs">${ws.map(wzCard).join('')}</div>`) + sec('例題', xs.length && exRows(xs)) + sec('論述', es.length && essRows(es)) || '<p class="empty">見つかりませんでした。短い言葉でさがしてみてください。</p>'; };
   $('#sq').oninput = f; $('#sr').onclick = e => { const w = e.target.closest('[data-w]'); if (w) { $('#sq').value = w.dataset.w; f(); } }; f(); $('#sq').focus();
 }
 function appPage() { main.innerHTML = head('ホーム画面に追加', 'アプリのように、アイコンから開けます') + `<div class="wrap">${installHTML()}</div>`; }
 
 /* ---------- ルーター ---------- */
 let prev = '', hist = [];
-const TAB = [[/^(x|x-.*)$/, 'x'], [/^(w|w-.*)$/, 'w'], [/^(m|map-.*|tl|gl)$/, 'm'], [/^stats/, 'stats'], [/^(drill|sprint.*|b|b-.*|e|e-.*|weak|cards.*|mock.*)$/, 'drill'], [/^play/, '']];
+const TAB = [[/^(x|x-.*)$/, 'x'], [/^(w|w-.*)$/, 'w'], [/^(m|map-.*|tl|gl)$/, 'm'], [/^stats/, 'stats'], [/^(drill|sprint.*|b|b-.*|e|e-.*|weak|chu|cards.*|mock.*)$/, 'drill'], [/^play/, '']];
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1)) || 'home'; if (prev === 'play' && h !== 'play') player.leave(); if (h !== prev) { hist.push(prev); hist = hist.slice(-30); } prev = h;
+  const h = decodeURIComponent(location.hash.slice(1)) || 'home', enter = h === 'play' && prev !== 'play'; if (prev === 'play' && h !== 'play') player.leave(); if (h !== prev) { hist.push(prev); hist = hist.slice(-30); } prev = h;
   main.onclick = main.oninput = main.onchange = main.onkeydown = null; document.body.classList.toggle('playing', h === 'play'); document.body.classList.toggle('lab', h.startsWith('map-')); document.body.classList.toggle('redon', !!st().settings.red);
   const tab = (TAB.find(([r]) => r.test(h)) || [0, 'home'])[1]; $$('a', nav).forEach(a => a.setAttribute('aria-current', a.hash === '#' + tab ? 'page' : 'false'));
   const swap = to => { history.replaceState(null, '', '#' + to); hist.pop(); prev = to; }, i = h.indexOf('-'), [a, r] = i < 0 ? [h, ''] : [h.slice(0, i), h.slice(i + 1)];
@@ -253,8 +270,8 @@ function route() {
   else if (r && a === 'b') { const [n, ...id] = r.split('-'); book(+n, id.join('-')); }
   else if (r && a === 'e') { const e = ESS_BY_ID[r]; if (!e) return essays(); swap('e'); el = UNIT[e.unit].line; player.start({ title: '論述', back: 'e', items: [{ k: 'e.' + r, seed: 0 }] }); }
   else if (r && a === 'sprint') { swap('drill'); startSprint(r); } else if (r && a === 'mock') { swap('drill'); drill(); askMock(r); }
-  else ({ home, drill, stats, search, cards: () => cards(), x: examples, w: waza, m: mapRoom, tl: timeline, gl: glossary, b: books, e: essays, weak, plan: () => plan.page(main), app: appPage }[h] || home)();
-  if (h !== 'play') scrollTo(0, 0);
+  else ({ home, drill, stats, search, cards: () => cards(), x: examples, w: waza, m: mapRoom, tl: timeline, gl: glossary, b: books, e: essays, weak, chu, plan: () => plan.page(main), app: appPage }[h] || home)();
+  if (h !== 'play' || enter) scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
 const planGo = (g, id, u) => { if (g === 'review') review(); else if (g === 'cards') go('cards'); else if (g === 'unit') go('u-' + u); else if (g.startsWith('hard:')) { const id2 = g.slice(5); player.start({ title: UNIT[id2].name + ' 仕上げ', back: 'home', plan: id, items: makeSet(unitKeys(UNIT[id2]), 15, [2, 3]) }); } else if (g.startsWith('mock:')) askMock(g.slice(5)); else if (g.startsWith('ess:')) { const L = ESS.filter(e => UNIT[e.unit].line === g.slice(4)).sort((x, y) => (st().ess[x.id]?.best ?? -1) - (st().ess[y.id]?.best ?? -1)); go('e-' + L[0].id); } };
@@ -262,7 +279,7 @@ document.addEventListener('click', async e => {
   const rb = e.target.closest('.redon .rs b'); if (rb) { rb.classList.toggle('op'); return; }
   const t = e.target.closest('button,a'); if (!t) return; const d = t.dataset, press = s => $$(s).forEach(b => b.setAttribute('aria-pressed', b === t));
   if (d.plan) { if (await plan.click(d, planGo)) { const y = scrollY; prev === 'home' ? home() : plan.page(main); scrollTo(0, y); } return; }
-  if (d.go) go(d.go); else if (d.start) startUnit(d.start); else if (d.skill) { const { u, g } = GEN[d.skill]; player.start({ title: g.ex ? `${u.name}　例題` : `${u.name}　${g.name}`, back: ['stats', 'weak'].includes(prev) || /^[wx]-/.test(prev) ? prev : 'u-' + u.id, ...(g.count > 1 || g.id === 'o' ? { more: { keys: [d.skill] } } : {}), items: [{ k: d.skill, seed: newSeed(d.skill) }] }); }
+  if (d.go) go(d.go); else if (d.start) startUnit(d.start); else if (d.set) startSet(d.set); else if (d.chu) { const [e2, n] = d.chu.split('|'); chuTest(e2, +n); } else if (d.skill) { const { u, g } = GEN[d.skill]; player.start({ title: g.ex ? `${u.name}　例題` : `${u.name}　${g.name}`, back: ['stats', 'weak'].includes(prev) || /^[wx]-/.test(prev) ? prev : 'u-' + u.id, ...(g.count > 1 || g.id === 'o' ? { more: { keys: [d.skill] } } : {}), items: [{ k: d.skill, seed: newSeed(d.skill) }] }); }
   else if (d.pick) { picked.has(d.pick) ? picked.delete(d.pick) : picked.add(d.pick); home(); } else if (d.sub) { const S = new Set(subs()); S.has(d.sub) && S.size > 1 ? S.delete(d.sub) : S.add(d.sub); store.setting('subs', L4.filter(l => S.has(l))); stats(); }
   else if (d.mock) askMock(d.mock); else if (d.bgo) { const [i, id] = d.bgo.split('|'); startBook(+i, id); } else if (d.bg) { const [i, id, n] = d.bg.split('|'); startBook(+i, id, +n); }
   else if (d.cu) { cfg.units.has(d.cu) ? cfg.units.delete(d.cu) : cfg.units.add(d.cu); t.setAttribute('aria-pressed', cfg.units.has(d.cu)); } else if (d.all) { const us = byLine[d.all].map(u => u.id), on = us.every(u => cfg.units.has(u)); us.forEach(u => on ? cfg.units.delete(u) : cfg.units.add(u)); $$('[data-cu]').forEach(b => b.setAttribute('aria-pressed', cfg.units.has(b.dataset.cu))); }
@@ -277,6 +294,7 @@ document.addEventListener('click', async e => {
     mocks: () => { go('drill'); setTimeout(() => $('#mocks')?.scrollIntoView(), 80); }, install: async () => { if (!await promptInstall()) appPage(); }, picked: () => { store.setting('subs', L4.filter(l => picked.has(l))); home(); },
     red: () => { const on = !st().settings.red; store.setting('red', on); document.body.classList.toggle('redon', on); t.setAttribute('aria-pressed', on); $$('.rs b.op').forEach(b => b.classList.remove('op')); toast(on ? '太字を隠しました。押すと1つずつ見えます' : '赤シートを外しました'); },
     ten: () => player.start({ title: UNIT[d.u].name + ' 10問テスト', back: 'u-' + d.u, plan: st().plan ? 'u:' + d.u : undefined, items: makeSet(unitKeys(UNIT[d.u]), 10) }), custom: () => player.start({ title: '組み合わせ演習', back: 'drill', items: makeSet(cfgKeys(), cfg.n, [...cfg.lv]) }),
+    upd: () => check(true),
     allwrong: () => player.start({ title: '解き直し', back: 'stats', items: wrongs().slice(0, 20).map(split) }),
     export: () => saveFile(`atlas-chireki-${store.today()}.json`, store.exportJSON()), copyb: () => copy(store.exportJSON()), import: () => { $('#imp').hidden = !$('#imp').hidden; }, doimport: async () => { try { const f = $('#impf').files[0]; store.importJSON(f ? await f.text() : $('#impt').value); theme(); stats(); toast('記録を統合しました'); } catch (x) { toast(x instanceof SyntaxError ? 'バックアップとして読めませんでした' : x.message); } },
     reset: async () => { if (await ask('この端末の、地歴公民の学習記録をすべて消しますか? 元には戻せません。', '消す')) { store.reset(); theme(); stats(); } }, flip: () => { cd.open = true; card(); }, c0: () => rate(false), c1: () => rate(true),
@@ -284,5 +302,5 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('change', e => { if (e.target.dataset?.xsel !== undefined) { xm = +e.target.value; examples(); return; } const k = e.target.dataset?.set; if (!k) return; store.setting(k, k === 'goal' ? +e.target.value : e.target.value); theme(); });
 onInstallChange(() => { if (prev === 'app') appPage(); else if (prev === 'home') home(); });
-theme(); route();
+theme(); route(); watch();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { /* オフライン機能なしで続行 */ });
