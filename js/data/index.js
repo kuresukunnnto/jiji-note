@@ -5,7 +5,11 @@ import j1 from './japan1.js'; import j2 from './japan2.js';
 import g1 from './geo.js'; import g2 from './geo2.js';
 import c1 from './civ.js';
 import { ESSAYS, ESSAY_UNIT } from './essay.js';
+import { SETS_J, LONG_J } from './niji-j.js'; import { SETS_G } from './niji-g.js'; import { LONG_W, FIG_W } from './niji-w.js';
+import chu, { NEXT } from './chu.js';
 export const UNITS = parse(w1, w2, w3, j1, j2, g1, g2, c1);
+/** 中学の復習の単元。高校の単元(UNITS)とは別に数える。next は続けて読む高校の単元 */
+export const CHU = parse(chu).map(u => ({ ...u, chu: true, next: NEXT[u.id] || [] }));
 const G = globalThis;
 /** 地図のクイズの知識問題を、年と場所で単元に割りふる。[年, 難しさ1-4, 経度, 緯度, 種別, 問題, 正解, 誤答3つ, 解説] */
 export function knowUnit([y, , lon, lat]) {
@@ -28,5 +32,8 @@ const capUnit = ([, n, lat, lon]) => CU[n] || (lon < -30 ? 'g-amer' : lon > 110 
 caps.filter(c => capN[c[1]] === 1 && c[4] <= 3).forEach(c => { (CAPS[capUnit(c)] ||= []).push(c); });
 /** 地形の名前: [名, 種類, 緯度, 経度, 難しさ, 説明] */
 export const TERR = (G.QZ_TERR || []).filter(t => t[5] && t[4] <= 3);
-/** 論述。k は形式(L=300字 / S=60〜120字 / D=資料。ないものは150〜250字)。id は順番で決まるので、QZ_ESSAY の途中に足さない */
-export const ESS = [...(G.QZ_ESSAY || []).map((e, i) => ({ id: 'w' + (i + 1), unit: e.u || ESSAY_UNIT[i], k: e.k || 'M', lvl: e.lvl, lim: e.lim, q: e.q, words: e.words, model: e.model, pts: e.pts, src: e.src, plan: e.plan, ng: e.ng })), ...ESSAYS];
+/** 資料や図表を読んで、いくつかの設問に答える大問。items は設問の論述の id */
+export const SETS = [...SETS_J.map(s => ({ ...s, line: 'j' })), ...SETS_G.map(s => ({ ...s, line: 'g' }))].map(s => ({ ...s, items: s.q.map((_, i) => s.id + 'abcdef'[i]) }));
+const setQ = SETS.flatMap(s => s.q.map((e, i) => ({ ...e, id: s.items[i], k: 'D', q: `設問${'ABCDEF'[i]}　${e.q}`, src: s.src, fig: s.fig, set: s.id, name: `${s.name}　設問${'ABCDEF'[i]}` })));
+/** 論述。k は形式(X=400字 / L=300字 / S=60〜120字 / D=資料・図表。ないものは150〜250字)。id は順番で決まるので、QZ_ESSAY の途中に足さない */
+export const ESS = [...(G.QZ_ESSAY || []).map((e, i) => ({ id: 'w' + (i + 1), unit: e.u || ESSAY_UNIT[i], k: e.k || 'M', lvl: e.lvl, lim: e.lim, q: e.q, words: e.words, model: e.model, pts: e.pts, src: e.src, plan: e.plan, ng: e.ng })), ...ESSAYS, ...LONG_W, ...FIG_W, ...LONG_J, ...setQ];

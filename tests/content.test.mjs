@@ -23,13 +23,19 @@ for (const m of B.MOCKS) for (let s = 1; s <= 30; s++) { const L = B.makeMock(m,
 for (const w of B.WAZA) ok(UNIT[w.unit] && GEN[w.drill] && w.why.length >= 2, `奥の手 ${w.id}`);
 ok(new Set(B.ESS.map(e => e.id)).size === B.ESS.length, '論述のidが重複');
 const flat = t => t.replace(/[=＝・]/g, '');
-for (const e of B.ESS) { ok(UNIT[e.unit], `論述 ${e.id} の単元`); ok(e.model.length <= e.lim, `論述 ${e.id} の字数`); ok(e.pts.every(p => p.length === 3 && p[1].length && p[2] > 0), `論述 ${e.id} の観点`); ok(B.essCheck(e, e.model).every(Boolean), `論述 ${e.id} の模範解答が観点を満たさない`); ok(e.words.every(w => flat(e.model).includes(flat(w))), `論述 ${e.id} の指定語句`); if (e.plan) ok(e.ng && e.model.length >= e.lim * (e.k === 'L' ? .9 : .75) && (e.k === 'D') === !!e.src, `論述 ${e.id} の形`); }
+for (const e of B.ESS) { ok(UNIT[e.unit], `論述 ${e.id} の単元`); ok(e.model.length <= e.lim, `論述 ${e.id} の字数`); ok(e.pts.every(p => p.length === 3 && p[1].length && p[2] > 0), `論述 ${e.id} の観点`); ok(B.essCheck(e, e.model).every(Boolean), `論述 ${e.id} の模範解答が観点を満たさない`); ok(e.words.every(w => flat(e.model).includes(flat(w))), `論述 ${e.id} の指定語句`); if (e.plan) ok(e.ng && e.model.length >= e.lim * (e.lim >= 300 ? .9 : .75) && (e.k === 'D') === !!e.src, `論述 ${e.id} の形`); }
+// 二次の大問: 分野ごとに同じ数の設問があり、図表の形がそろっているか
+for (const s of B.SETS) { ok(s.items.length === (s.line === 'j' ? 2 : 4) && s.items.every(i => B.ESS_BY_ID[i]), `大問 ${s.id} の設問`); }
+for (const e of B.ESS) for (const f of e.fig || []) ok(f.type === 'table' ? f.rows.every(r => r.length === f.head.length) : f.type === 'line' ? f.s.every(s => s[1].length === f.x.length) : f.type === 'clim' ? f.c.every(c => c[1].length === 12 && c[2].length === 12) : f.type === 'svg' && f.svg.startsWith('<svg'), `論述 ${e.id} の図表`);
+// 中学の復習
+for (const u of B.CHU) { ok(u.pts.length >= 3 && u.terms.length >= 8 && u.ng.length >= 1 && u.xs.length >= 2 && u.next.length && u.next.every(x => UNIT[x] && !UNIT[x].chu), `中学 ${u.id} の項目`); ok(u.ev.every((e, i) => !i || u.ev[i - 1].y <= e.y), `中学 ${u.id} の年表の順番`); ok(new Set(u.terms.map(t => t.n)).size === u.terms.length, `中学 ${u.id} の用語が重複`); for (const t of u.terms) ok(![t.n, ...t.alt].some(a => a.length > 1 && t.d.includes(a)), `中学 ${u.id}「${t.n}」の説明に答えが入っている`); for (const s of [...u.pts.flat(), ...u.ng]) ok((s.match(/\*\*/g) || []).length % 2 === 0, `中学 ${u.id} の太字: ${s.slice(0, 30)}`); }
+ok(new Set([...UNITS, ...B.CHU].map(u => u.id)).size === UNITS.length + B.CHU.length, '中学と高校の単元のidが重複');
 // 地図の指定が、地図の側の項目にあるか
-const mapKeys = { w: 'world.html', j: 'japan.html' }; for (const u of UNITS.filter(u => /^[wj]:/.test(u.map))) { const h = fs.readFileSync(ROOT + mapKeys[u.map[0]], 'utf8'), [m, s] = u.map.slice(2).split('/'); ok(new RegExp(`\\b${m}:\\{n:"`).test(h), `${u.id} の地図の項目 ${m}`); if (s) ok(new RegExp(`\\b${s}:`).test(h), `${u.id} の地図の内訳 ${s}`); }
+const mapKeys = { w: 'world.html', j: 'japan.html' }; for (const u of [...UNITS, ...B.CHU].filter(u => /^[wj]:/.test(u.map))) { const h = fs.readFileSync(ROOT + mapKeys[u.map[0]], 'utf8'), [m, s] = u.map.slice(2).split('/'); ok(new RegExp(`\\b${m}:\\{n:"`).test(h), `${u.id} の地図の項目 ${m}`); if (s) ok(new RegExp(`\\b${s}:`).test(h), `${u.id} の地図の内訳 ${s}`); }
 // オフライン用の一覧に抜けがないか
 const sw = fs.readFileSync(ROOT + 'sw.js', 'utf8'), walk = d => fs.readdirSync(ROOT + d, { withFileTypes: true }).flatMap(x => x.isDirectory() ? walk(d + x.name + '/') : x.name.endsWith('.js') ? [d + x.name] : []);
 for (const f of walk('js/')) ok(sw.includes(`"${f}"`), `sw.js に ${f} がない`);
 for (const m of sw.match(/"[a-z0-9/_-]+\.(js|css|png|svg|webmanifest)[^"]*"/g)) ok(fs.existsSync(ROOT + m.slice(1, -1).split('?')[0]), `sw.js の ${m} がない`);
 ok(fs.readFileSync(ROOT + 'js/ui/update.js', 'utf8').includes(`VER = '${JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8')).v}'`), '版が update.js と version.json でちがう');
 const idx = fs.readFileSync(ROOT + 'index.html', 'utf8'); for (const m of idx.match(/quiz-[a-z]+\.js\?v=\d+/g)) ok(sw.includes(`"${m}"`), `版番号が index.html と sw.js でちがう: ${m}`);
-console.log(`${UNITS.length}単元、用語${UNITS.reduce((a, u) => a + u.terms.length, 0)}、例題${B.EX.length}、問題集${B.TOTAL}問、論述${B.ESS.length}`); done('教材');
+console.log(`${UNITS.length}単元、用語${UNITS.reduce((a, u) => a + u.terms.length, 0)}、例題${B.EX.length}、問題集${B.TOTAL}問、論述${B.ESS.length}、中学${B.CHU.length}単元${B.CHU_COUNT}項目`); done('教材');

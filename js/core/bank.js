@@ -1,12 +1,14 @@
 // 問題の台帳: 教材から問題を組み立て、単元・例題・模試・論述を同じ形で取り出す(画面には依存しない)
-import { UNITS, KNOW, CAPS, TERR, ESS } from '../data/index.js';
+import { UNITS, CHU, KNOW, CAPS, TERR, ESS, SETS } from '../data/index.js';
 import { WAZA, WAZA_BY_ID } from '../data/waza.js';
 import { state } from './store.js';
-export { UNITS, ESS, WAZA, WAZA_BY_ID };
+export { UNITS, CHU, SETS, ESS, WAZA, WAZA_BY_ID };
 export const LINES = { w: '世界史', j: '日本史', g: '地理', c: '公民' };
 export const LV = ['', '基本', '標準', '発展', '難関'];
-export const UNIT = Object.fromEntries(UNITS.map(u => [u.id, u]));
+export const UNIT = Object.fromEntries([...UNITS, ...CHU].map(u => [u.id, u]));
 export const byLine = Object.fromEntries(Object.keys(LINES).map(l => [l, UNITS.filter(u => u.line === l)]));
+/** 同じ科目の単元。中学の復習は、分野(地理・歴史・公民)ごと */
+export const sibs = u => u.chu ? CHU.filter(x => x.era === u.era) : byLine[u.line];
 export const ESS_BY_ID = Object.fromEntries(ESS.map(e => [e.id, e]));
 export const fy = y => y < 0 ? `前${-y}` : String(y);
 export const cut = (s, n) => s.length > n ? s.slice(0, n) + '…' : s;
@@ -22,7 +24,7 @@ const choice = (r, ans, wrong) => { const c = r.shuffle([ans, ...wrong]); return
 const names = t => [t.n, ...t.alt];
 /** まちがいの選択肢にする用語。同じ種類のものを、同じ単元、近い単元、同じ科目の順に集める */
 function rivals(u, t, r, n = 3) {
-  const L = byLine[u.line], i = L.indexOf(u), seen = new Set(names(t)), out = [];
+  const L = sibs(u), i = L.indexOf(u), seen = new Set(names(t)), out = [];
   const add = us => { for (const x of r.shuffle(us.flatMap(v => v.terms).filter(x => x !== t && x.c === t.c))) { if (out.length >= n) return; if (names(x).some(m => seen.has(m)) || t.d.includes(x.n)) continue; names(x).forEach(m => seen.add(m)); out.push(x); } };
   add([u]); if (out.length > 2) { const far = out.pop(); add([L[i - 1], L[i + 1]].filter(Boolean)); if (out.length < n) out.push(far); }
   for (let d = 1; out.length < n && d < L.length; d++) add([L[i - d], L[i + d]].filter(Boolean)); return out;
@@ -45,14 +47,17 @@ const G = {
 for (const k of ['k', 'q']) { const g = G[k]; g.n = u => g.src(u).length; g.make = (u, i, r) => { const [y, , , , , q, a, w, s] = g.src(u)[i]; return { q, fields: [choice(r, a, w)], hint: `${fy(y)}年ごろの話です。同じ時代の出来事と結びつけて考えましょう。`, sol: [s || `正解は**${a}**`] }; }; }
 /** 例題の型。1題ずつ、指針・解説・注意がつく */
 const exGen = (x, i) => ({ id: 'x' + (i + 1), ex: x, lv: x.lv, name: cut(x.q.replace(/\*\*|[「」]/g, ''), 34), count: 1, make: (u, _, r) => ({ q: x.q, fields: [choice(r, x.a, x.w)], hint: x.g, sol: [x.s], warn: x.n, guide: x.g }) });
-UNITS.forEach(u => {
+[...UNITS, ...CHU].forEach(u => {
   u.gens = [...Object.entries(G).filter(([, g]) => g.n(u) > 0 && (!g.ok || g.ok(u))).map(([id, g]) => ({ id, name: g.name, lv: g.lv, count: g.n(u), make: g.make })), ...u.xs.map(exGen)];
 });
-export const GEN = {}; UNITS.forEach(u => u.gens.forEach(g => { GEN[u.id + '.' + g.id] = { u, g }; }));
-export const COUNT = Object.values(GEN).reduce((a, { g }) => a + g.count, 0);
+export const GEN = {}; [...UNITS, ...CHU].forEach(u => u.gens.forEach(g => { GEN[u.id + '.' + g.id] = { u, g }; }));
+const sum = f => Object.values(GEN).filter(f).reduce((a, { g }) => a + g.count, 0);
+export const COUNT = sum(x => !x.u.chu), CHU_COUNT = sum(x => x.u.chu);
 /** 例題の通し番号。科目ごとに1から */
 export const EX = []; export const EXNO = {};
 { const c = {}; UNITS.forEach(u => u.gens.filter(g => g.ex).forEach(g => { const k = u.id + '.' + g.id, no = c[u.line] = (c[u.line] || 0) + 1; EXNO[k] = no; EX.push({ k, u, g, no }); })); }
+/** 中学の復習の例題。番号は分野ごとに1から */
+export const CHU_EX = []; { const c = {}; CHU.forEach(u => u.gens.filter(g => g.ex).forEach(g => { const k = u.id + '.' + g.id, no = c[u.era] = (c[u.era] || 0) + 1; EXNO[k] = no; CHU_EX.push({ k, u, g, no }); })); }
 export const wazaOf = k => { const [u] = k.split('.'); return WAZA.filter(w => w.drill === k || (w.unit === u && w.drill.split('.')[1] === k.split('.')[1])); };
 export const wazaUnit = id => WAZA.filter(w => w.unit === id);
 
@@ -65,7 +70,7 @@ export const itemOf = seed => Math.floor(seed / 1000);
 export const valid = k => k.startsWith('e.') ? !!ESS_BY_ID[k.slice(2)] : !!GEN[k];
 export const validItem = ({ k, seed }) => valid(k) && (k.startsWith('e.') || itemOf(seed) < GEN[k].g.count);
 export function problem({ k, seed }) {
-  if (k.startsWith('e.')) { const e = ESS_BY_ID[k.slice(2)]; return { kind: 'ess', ess: e, q: e.q, name: '論述', u: UNIT[e.unit], lv: e.lvl, fields: [], hint: `使う用語の例: ${e.words.join('、')}`, sol: [e.model] }; }
+  if (k.startsWith('e.')) { const e = ESS_BY_ID[k.slice(2)]; return { kind: 'ess', ess: e, q: e.q, name: e.name || '論述', u: UNIT[e.unit], lv: e.lvl, fields: [], hint: `使う用語の例: ${e.words.join('、')}`, sol: [e.model] }; }
   const { u, g } = GEN[k], i = itemOf(seed); if (!(i < g.count)) throw new Error(`${k} に項目${i}はない`);
   return { ...g.make(u, i, rng(seed)), kind: 'gen', name: g.ex ? '例題' + EXNO[k] : g.name, u, lv: g.lv };
 }
@@ -109,11 +114,18 @@ export const MOCKS = [
   { id: 'cs', name: '公共・政治経済', line: 'c', note: '憲法と政治、経済、国際関係', n: 20, min: 25, make: r => mix(r, civ('政治', '経済', '国際'), 12, 0, 8) },
   { id: 'ew', name: '世界史 論述', line: 'w', note: '論述を2題。採点は自動の判定と自己採点', n: 2, min: 40, make: r => r.shuffle(ESS.filter(e => UNIT[e.unit].line === 'w' && e.k === 'M')).slice(0, 2).map(e => ({ k: 'e.' + e.id, seed: 0 })) },
   { id: 'et', name: '世界史 東大形式', line: 'w', note: '300字を2題と、60〜120字を6題。資料つきも出る', n: 8, min: 75, make: todai },
-  { id: 'ej', name: '日本史 論述', line: 'j', note: '論述を2題。採点は自動の判定と自己採点', n: 2, min: 40, make: r => r.shuffle(ESS.filter(e => UNIT[e.unit].line === 'j')).slice(0, 2).map(e => ({ k: 'e.' + e.id, seed: 0 })) },
+  { id: 'eh', name: '世界史 一橋形式', line: 'w', note: '400字を3題。中世・近世のヨーロッパ、近現代の欧米、近現代のアジアから1題ずつ', n: 3, min: 120, make: r => [1, 2, 3].map(c => r.shuffle(ESS.filter(e => e.cat === c))[0]).map(essItem) },
+  { id: 'jt', name: '日本史 東大形式', line: 'j', note: '古代・中世・近世・近現代の大問を1つずつ。資料文を読んで30〜120字で答える', n: 8, min: 75, make: r => fromSets(r, 'j') },
+  { id: 'jh', name: '日本史 400字論述', line: 'j', note: '一橋などの長さで3題', n: 3, min: 120, make: r => r.shuffle(ESS.filter(e => UNIT[e.unit].line === 'j' && e.k === 'X')).slice(0, 3).map(essItem) },
+  { id: 'gt', name: '地理 東大形式', line: 'g', note: '自然と環境・世界・日本の大問を1つずつ。図や表を読んで60〜90字で答える', n: 12, min: 75, make: r => fromSets(r, 'g') },
+  { id: 'ej', name: '日本史 論述', line: 'j', note: '論述を2題。採点は自動の判定と自己採点', n: 2, min: 40, make: r => r.shuffle(ESS.filter(e => UNIT[e.unit].line === 'j' && e.k === 'M')).slice(0, 2).map(e => ({ k: 'e.' + e.id, seed: 0 })) },
 ];
+const essItem = e => ({ k: 'e.' + e.id, seed: 0 });
+/** 分野ごとに大問を1つずつ選び、その設問を順に並べる */
+function fromSets(r, l) { const L = SETS.filter(s => s.line === l); return [...new Set(L.map(s => s.cat))].flatMap(c => r.shuffle(L.filter(s => s.cat === c))[0].items).map(id => ({ k: 'e.' + id, seed: 0 })); }
 /** 東大の第1問・第2問に近い組み合わせ。300字2題と、60〜120字6題(うち資料つき2題)。同じ単元は重ねない */
 function todai(r) {
-  const used = new Set(), get = (k, n) => { const L = []; for (const e of r.shuffle(ESS.filter(e => e.k === k))) if (L.length < n && !used.has(e.unit)) { used.add(e.unit); L.push(e); } return L; };
+  const used = new Set(), get = (k, n) => { const L = []; for (const e of r.shuffle(ESS.filter(e => e.k === k && UNIT[e.unit].line === 'w'))) if (L.length < n && !used.has(e.unit)) { used.add(e.unit); L.push(e); } return L; };
   return [...get('L', 2), ...get('D', 2), ...get('S', 4)].map(e => ({ k: 'e.' + e.id, seed: 0 }));
 }
 export const makeMock = (m, seed) => m.make(rng(seed));
