@@ -3,7 +3,7 @@
 const PAGES=[["map.html","動く世界史地図","前3000年から現在まで、国境と出来事の移り変わり","M12 7v5l3.5 2M12 3.5a8.5 8.5 0 1 1-8 5.6M3.5 4.5v4.8h4.8"],
 ["world.html","世界マップ","いまの世界の地形・気候・人口・宗教・資源・国際機構","M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17"],
 ["japan.html","日本マップ","都道府県・地形・気候・人口・農業・工業地帯","M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11zM12 12.3a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6"]];
-const f=location.pathname.split("/").pop(),cur=f==="world.html"?1:f==="japan.html"?2:0,KEY="wmap-back";
+const f=location.pathname.split("/").pop().replace(/\.html$/,""),cur=f==="world"?1:f==="japan"?2:0,KEY="wmap-back";
 const ss={get(){try{return JSON.parse(sessionStorage.getItem(KEY)||"null");}catch(e){return null;}},set(v){try{sessionStorage.setItem(KEY,JSON.stringify(v));}catch(e){}},del(){try{sessionStorage.removeItem(KEY);}catch(e){}}};
 /* 設定で選んだ明るい・暗いを、ほかの地図でも使う */
 if(cur)try{const t=(JSON.parse(localStorage.getItem("wmap-prefs")||"{}")||{}).theme;if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}
