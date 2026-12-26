@@ -1,1 +1,0 @@
-{"type":"module","name":"lemma-chireki","version":"1.0.0","private":true,"scripts":{"start":"python3 -m http.server 8080","test":"node tests/content.test.mjs && node tests/study.test.mjs"}}
