@@ -1,5 +1,6 @@
 /* ===== ホーム画面に追加（アプリとして使う） ===== */
 (function(){
+if(window.top!==window)return;   /* 教材の中で開いたときは、追加の案内も更新の確認も教材側にまかせる */
 const Q=s=>document.querySelector(s),KEY="wmap-install",ua=navigator.userAgent;
 const alone=()=>matchMedia("(display-mode:standalone)").matches||matchMedia("(display-mode:fullscreen)").matches||navigator.standalone===true;
 const ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),and=/Android/.test(ua),sams=/SamsungBrowser/.test(ua);

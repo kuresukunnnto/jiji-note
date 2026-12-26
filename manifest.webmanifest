@@ -1,58 +1,73 @@
 {
  "id": "./",
- "name": "動く世界史地図",
- "short_name": "世界史地図",
+ "name": "Lemma 地歴公民",
+ "short_name": "Lemma 地歴",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#f8f7f2",
- "theme_color": "#1f3a5f",
+ "background_color": "#191d45",
+ "theme_color": "#191d45",
  "lang": "ja",
  "icons": [
   {
-   "src": "icon-192.png",
+   "src": "icons/chireki-192.png",
    "sizes": "192x192",
    "type": "image/png",
    "purpose": "any"
   },
   {
-   "src": "icon-512.png",
+   "src": "icons/chireki-512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "any"
   },
   {
-   "src": "icon-m192.png",
-   "sizes": "192x192",
-   "type": "image/png",
-   "purpose": "maskable"
-  },
-  {
-   "src": "icon-m512.png",
+   "src": "icons/chireki-maskable-512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"
   }
  ],
- "description": "国境の移り変わりを、年代を動かしながら見られる世界史の地図。",
+ "description": "世界史・日本史・地理・公民の参考書アプリ。解説・例題・演習・論述と、国境の動きを見られる歴史地図",
  "orientation": "any",
  "categories": [
   "education"
  ],
  "screenshots": [
   {
-   "src": "shot-1.png",
-   "sizes": "824x1660",
+   "src": "icons/shot-1.png",
+   "sizes": "780x1600",
    "type": "image/png",
    "form_factor": "narrow",
-   "label": "1300年の世界"
+   "label": "路線図"
   },
   {
-   "src": "shot-2.png",
-   "sizes": "824x1660",
+   "src": "icons/shot-2.png",
+   "sizes": "780x1600",
    "type": "image/png",
    "form_factor": "narrow",
-   "label": "100年のローマと漢"
+   "label": "単元の解説"
+  },
+  {
+   "src": "icons/shot-3.png",
+   "sizes": "780x1600",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "演習"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "演習",
+   "url": "./#drill"
+  },
+  {
+   "name": "用語カード",
+   "url": "./#cards"
+  },
+  {
+   "name": "地図",
+   "url": "./#m"
   }
  ]
 }
