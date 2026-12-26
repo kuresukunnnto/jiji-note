@@ -30,3 +30,5 @@
 国境データ: Cliopatria（Seshat Global History Databank、CC BY 4.0、加工あり）・historical-basemaps（A. Ourednik）・地形: Natural Earth
 
 `tools/` は地図のデータをつくるための道具です。中の `index.html` は、いまの `map.html` を指します。
+
+公開するときは、`js/ui/update.js` の `VER` と `version.json` を同じ値に上げます。開いているアプリはこれを見て、新しい版に切りかわります。

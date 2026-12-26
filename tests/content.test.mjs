@@ -30,5 +30,6 @@ const mapKeys = { w: 'world.html', j: 'japan.html' }; for (const u of UNITS.filt
 const sw = fs.readFileSync(ROOT + 'sw.js', 'utf8'), walk = d => fs.readdirSync(ROOT + d, { withFileTypes: true }).flatMap(x => x.isDirectory() ? walk(d + x.name + '/') : x.name.endsWith('.js') ? [d + x.name] : []);
 for (const f of walk('js/')) ok(sw.includes(`"${f}"`), `sw.js に ${f} がない`);
 for (const m of sw.match(/"[a-z0-9/_-]+\.(js|css|png|svg|webmanifest)[^"]*"/g)) ok(fs.existsSync(ROOT + m.slice(1, -1).split('?')[0]), `sw.js の ${m} がない`);
+ok(fs.readFileSync(ROOT + 'js/ui/update.js', 'utf8').includes(`VER = '${JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8')).v}'`), '版が update.js と version.json でちがう');
 const idx = fs.readFileSync(ROOT + 'index.html', 'utf8'); for (const m of idx.match(/quiz-[a-z]+\.js\?v=\d+/g)) ok(sw.includes(`"${m}"`), `版番号が index.html と sw.js でちがう: ${m}`);
 console.log(`${UNITS.length}単元、用語${UNITS.reduce((a, u) => a + u.terms.length, 0)}、例題${B.EX.length}、問題集${B.TOTAL}問、論述${B.ESS.length}`); done('教材');
