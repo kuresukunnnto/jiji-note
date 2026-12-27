@@ -121,7 +121,7 @@ function drawPeople(){
   const y=displayYear();const on=peopleOn&&!(window.QZ&&QZ.on);
   const alive=on?PEOPLE.map((p,i)=>[p,i]).filter(([p])=>y>=p[1]&&y<=p[2]):[];
   const k=alive.map(a=>a[1]).join(",");
-  if(k!==pKey){pKey=k;pLayer.innerHTML=alive.map(([p,i])=>`<button class="ppl" data-pp="${i}" aria-label="${H_(p[0])}（${fmtYear(p[1])}〜${fmtYear(p[2])}）"><i>${H_(p[0].slice(0,1))}</i><span>${H_(p[0])}</span></button>`).join("");if(!alive.some(a=>String(a[1])===pCard.dataset.pp))pCard.hidden=true;}
+  if(k!==pKey){pKey=k;pLayer.innerHTML=alive.map(([p,i])=>`<button class="ppl" data-pp="${i}" aria-label="${H_(p[0])}（${fmtYear(p[1])}〜${p[2]>=2026?"現在":fmtYear(p[2])}）"><i>${H_(p[0].slice(0,1))}</i><span>${H_(p[0])}</span></button>`).join("");if(!alive.some(a=>String(a[1])===pCard.dataset.pp))pCard.hidden=true;}
   placePeople();
 }
 window.peopleBoxes=()=>peopleOn&&!(window.QZ&&QZ.on)?[...pLayer.children].map(b=>{const p=PEOPLE[+b.dataset.pp],[x,z]=toScreen(p[3],p[4]);const a=x+(b._x||0),c=z+(b._y||0);return [a-2,c-2,a+(b.classList.contains('mini')?22:26+p[0].length*11),c+22];}):[];
@@ -144,7 +144,7 @@ function placePeople(){
   if(!pCard.hidden){const p=PEOPLE[+pCard.dataset.pp];const [x,y]=toScreen(p[3],p[4]);pCard.style.transform=`translate(${Math.max(8,Math.min(W-268,x-120)).toFixed(0)}px,${(y+16+pCard.offsetHeight>H-8?Math.max(8,y-26-pCard.offsetHeight):Math.max(8,y+16)).toFixed(0)}px)`;}
 }
 pLayer.addEventListener("click",e=>{const b=e.target.closest("[data-pp]");if(!b)return;const p=PEOPLE[+b.dataset.pp];
-  pCard.dataset.pp=b.dataset.pp;pCard.innerHTML=`<button class="iconbtn" data-x aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b>${H_(p[0])}</b><small>${fmtYear(p[1])}〜${fmtYear(p[2])}</small><p>${H_(p[5])}</p>${window.descOf&&descOf("pp",p[0])?`<p class="pp-m">${H_(descOf("pp",p[0]))}</p>`:""}<button class="btn pp-b" data-more>くわしく</button>`;pCard.hidden=false;placePeople();});
+  pCard.dataset.pp=b.dataset.pp;pCard.innerHTML=`<button class="iconbtn" data-x aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b>${H_(p[0])}</b><small>${fmtYear(p[1])}〜${p[2]>=2026?"現在":fmtYear(p[2])}</small><p>${H_(p[5])}</p>${window.descOf&&descOf("pp",p[0])?`<p class="pp-m">${H_(descOf("pp",p[0]))}</p>`:""}<button class="btn pp-b" data-more>くわしく</button>`;pCard.hidden=false;placePeople();});
 pCard.addEventListener("click",e=>{if(e.target.closest("[data-x]"))pCard.hidden=true;else if(e.target.closest("[data-more]")){sel={info:{person:+pCard.dataset.pp}};pCard.hidden=true;update();panel.classList.add("open");pbody.scrollTop=0;}});
 
 /* ---------- 画面の更新に合わせる ---------- */

@@ -1,6 +1,6 @@
 // 新しい版が公開されたかを調べて、切りかえる。版は公開するたびに、下の VER と version.json をそろえて上げる
 import { $, toast } from './dom.js';
-export const VER = '2026.12.28a';
+export const VER = '2026.12.28b';
 const HOME = 'https://kuresukunnnto.github.io/jiji-note/';
 /** プルリクエストの確認用ページ。作った時点の中身のまま変わらない */
 const preview = /^[0-9a-f]{8}-.+\.workers\.dev$/.test(location.hostname);
