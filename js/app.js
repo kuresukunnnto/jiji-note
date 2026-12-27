@@ -6,6 +6,7 @@ import * as store from './core/store.js';
 import * as player from './ui/player.js';
 import * as WK from './core/weak.js';
 import * as plan from './ui/plan.js';
+import { pull } from './core/share.js';
 import { installHTML, promptInstall, standalone, onInstallChange } from './ui/install.js';
 const st = store.state, main = $('#main'), nav = $('#nav');
 const ST = ['未学習', '学習中', 'もう少し', '定着'], L4 = Object.keys(LINES);
@@ -322,5 +323,8 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('change', e => { if (e.target.dataset?.xsel !== undefined) { xm = +e.target.value; examples(); return; } const k = e.target.dataset?.set; if (!k) return; store.setting(k, k === 'goal' ? +e.target.value : e.target.value); theme(); });
 onInstallChange(() => { if (prev === 'app') appPage(); else if (prev === 'home') home(); });
-theme(); route(); watch();
+// Astrolabe の一括設定が変わっていたら、計画に写す。ほかの画面で変えてもどってきたときも同じ
+const shared = () => { if (pull() && (prev === 'home' || (prev === 'plan' && !$('#pn')))) route(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) shared(); }); addEventListener('storage', e => { if (e.key === 'astrolabe-share-v1') shared(); });
+pull(); theme(); route(); watch();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { /* オフライン機能なしで続行 */ });

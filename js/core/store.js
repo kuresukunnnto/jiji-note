@@ -34,7 +34,8 @@ export const exMark = k => S.ex[k]?.m || 0;
 export const bkMark = (k, i) => S.bk[k]?.[i] || 0;
 /** まちがえた理由を1件残す。同じ解答の選び直しは上書き */
 export function miss(k, c, id) { const L = S.miss ||= [], x = L.find(m => m.id === id); if (x) x.c = c; else L.push({ t: Date.now(), k, c, id }); S.miss = L.slice(-200); save(); }
-export const setPlan = p => { S.plan = p; if (p) p.t = Date.now(); save(); };
+/** sh は、Astrolabe の一括設定(share.js)をどこまで見た計画か。このアプリで作り直した計画は、つぎに設定が変わるまでそのままにする */
+export const setPlan = p => { S.plan = p; if (p) { p.t = Date.now(); p.sh = S.settings.sh?.t || 0; } save(); };
 export const planDone = (id, on = true) => { const p = S.plan; if (!p) return; p.done ||= {}; if (on) p.done[id] = Date.now(); else delete p.done[id]; p.t = Date.now(); save(); };
 export const clearWrong = k => { S.wrong[k] = { t: Date.now(), done: 1 }; save(); };
 export const toggleFav = k => { const on = !(S.fav[k] && S.fav[k].on); S.fav[k] = { t: Date.now(), on: on ? 1 : 0 }; save(); return on; };
@@ -60,9 +61,11 @@ export function importJSON(txt) { const j = JSON.parse(txt), d = j && j.app === 
 export const reset = () => { S = fresh(); S.settings.t = Date.now(); saveSession(null); save(); };
 const num = x => typeof x === 'number' && isFinite(x) ? x : 0;
 const mergeBk = (a = {}, b = {}) => { const o = JSON.parse(JSON.stringify(a)); for (const k in b) { o[k] ||= {}; for (const j in b[k]) o[k][j] = Math.max(o[k][j] || 0, num(b[k][j])); } return o; };
+/** 計画の新しさ。一括設定から自動でできただけの計画は、進めていた計画より古いとみなす */
+const age = p => !p ? 0 : p.auto && !Object.keys(p.done || {}).length ? 1 : num(p.t);
 export function merge(a, b) {
   const pick = (x = {}, y = {}, f = 't') => { const o = { ...x }; for (const k in y) if (y[k] && typeof y[k] === 'object' && (!o[k] || num(y[k][f]) > num(o[k][f]))) o[k] = y[k]; return o; };
-  const out = { ...fresh(), skills: pick(a.skills, b.skills), ess: pick(a.ess, b.ess), wrong: pick(a.wrong, b.wrong), fav: pick(a.fav, b.fav), cards: pick(a.cards, b.cards), ex: pick(a.ex, b.ex), bk: mergeBk(a.bk, b.bk), miss: [...new Map([...(a.miss || []), ...(b.miss || [])].filter(m => m && num(m.t)).map(m => [m.id || m.t, m])).values()].sort((x, y) => x.t - y.t).slice(-200), plan: num((b.plan || {}).t) > num((a.plan || {}).t) ? b.plan : a.plan || null, days: pick(a.days, b.days, 'n') };
+  const out = { ...fresh(), skills: pick(a.skills, b.skills), ess: pick(a.ess, b.ess), wrong: pick(a.wrong, b.wrong), fav: pick(a.fav, b.fav), cards: pick(a.cards, b.cards), ex: pick(a.ex, b.ex), bk: mergeBk(a.bk, b.bk), miss: [...new Map([...(a.miss || []), ...(b.miss || [])].filter(m => m && num(m.t)).map(m => [m.id || m.t, m])).values()].sort((x, y) => x.t - y.t).slice(-200), plan: age(b.plan) > age(a.plan) ? b.plan : a.plan || null, days: pick(a.days, b.days, 'n') };
   const seen = new Set(); out.mocks = [...(a.mocks || []), ...(b.mocks || [])].filter(m => m && !seen.has(m.t) && seen.add(m.t)).sort((x, y) => y.t - x.t).slice(0, 60);
   out.settings = num((b.settings || {}).t) > num((a.settings || {}).t) ? { ...fresh().settings, ...b.settings } : a.settings; out.last = a.last || b.last || null; return out;
 }

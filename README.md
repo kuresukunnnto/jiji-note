@@ -35,3 +35,5 @@
 `tools/` は地図のデータをつくるための道具です。中の `index.html` は、いまの `map.html` を指します。
 
 公開するときは、`js/ui/update.js` の `VER` と `version.json` を同じ値に上げます。開いているアプリはこれを見て、新しい版に切りかわります。
+
+[Astrolabe](https://github.com/kuresukunnnto/astrolabe) の一括設定(志望校・試験日・共通テストの日・科目)は、共通のキー `astrolabe-share-v1` を `js/core/share.js` が読んで、計画に写します。このアプリからそのキーには書きません。形は Astrolabe の README にあります。
