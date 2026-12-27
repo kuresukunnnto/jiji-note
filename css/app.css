@@ -322,3 +322,5 @@ section{margin:24px 0}
 /* 資料と選択肢が長いので、選択肢を画面の下に固定しない。ボタンだけを残す */
 @media(max-width:959px) and (orientation:portrait),(max-width:959px) and (min-height:561px){.kt .dock{position:static;box-shadow:none;border-top:0;padding-top:0;padding-bottom:0}.kt #acts{position:sticky;bottom:0;background:var(--paper);padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px));z-index:5}}
 @media(min-width:960px){.kt .dock{max-height:calc(100dvh - 56px);overflow-y:auto}}
+/* Astrolabe の一括設定の知らせ */
+.shn{border-left:3px solid var(--good);background:var(--wash);padding:12px 14px;margin:0 0 16px;border-radius:0 3px 3px 0}.shn p{margin:0}.shn .row{margin:10px 0 0}
