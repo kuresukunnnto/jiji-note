@@ -212,7 +212,7 @@ G_.know=()=>knowQ("h");G_.cult=()=>knowQ("c");
 G_.who=()=>{const pool=P_.who.filter(p=>!used.has("p"+p[0]));if(!pool.length)return null;const p=pick(pool),D=cfg.d,y=whoY(p);
   const o=distract(p[0],(D===0?PEOPLE:P_.who).filter(x=>!x.ww),x=>x[0],x=>Math.abs(whoY(x)-y)+kmDist(x[3],x[4],p[3],p[4])*0.12);if(!o)return null;
   const bare=n=>n.replace(/（.*?）|[0-9０-９]+世|大王|大帝|女王|王$/g,""),leak=p[5].includes(bare(p[0]));
-  const life=`${fmtYear(p[1])}〜${p[2]>2026?"":fmtYear(p[2])}`,ex=`<b>${H_(p[0])}</b>（${life}）<br>${H_(p[5])}`,view={lon:p[3],lat:p[4],span:SPAN[Math.min(D,1)]};
+  const life=`${fmtYear(p[1])}〜${p[2]>=2026?"現在":fmtYear(p[2])}`,ex=`<b>${H_(p[0])}</b>（${life}）<br>${H_(p[5])}`,view={lon:p[3],lat:p[4],span:SPAN[Math.min(D,1)]};
   if(leak||rnd()<.3){if(o.some(x=>x[5].includes(bare(x[0]))))return null;return {key:"p"+p[0],kind:"mc",prompt:`「${p[0]}」の説明として正しいものは？`,...mc(p[5],o.map(x=>x[5])),year:y,view,marks:[{lon:p[3],lat:p[4]}],ex};}
   return {key:"p"+p[0],kind:"mc",prompt:`この人物はだれ？ ${D<2?`（${cen(y)}ごろ）`:""}`,sub:`<p class="qz-who">${H_(p[5])}</p>`,...mc(p[0],o.map(x=>x[0])),year:y,view,marks:[{lon:p[3],lat:p[4],name:p[0]}],ex};};
 G_.ev_place=()=>{const pool=fresh(P_.ev,e=>"e"+e.id);if(!pool.length)return null;const e=pick(pool),D=cfg.d;

@@ -206,7 +206,7 @@ const TOPO=[["アルプス山脈","山脈",10.0,46.5,1,"ハンニバルもナポ
 ["ボルネオ（カリマンタン）島","島",114.0,0.5,1,"ダヤクの人々が長屋で暮らした熱帯雨林の島。イギリスとオランダが分け合った線が、今の国境になった。"],
 ["スマトラ島","島",101.8,-0.5,1,"金と胡椒の島。シュリーヴィジャヤやアチェの王国が栄えた。"],
 ["ジャワ島","島",110.0,-7.3,1,"火山の土が米をよく実らせ、多くの人口を支えた。インドネシアの歴史の中心。"],
-["スラウェシ島","島",120.5,-2.2,2,"船乗りのブギス人の故郷。5万年近く前の、世界最古級の洞窟の絵が見つかっている。"],
+["スラウェシ島","島",120.5,-2.2,2,"船乗りのブギス人の故郷。5万年以上前の、世界最古級の洞窟の絵が見つかっている。"],
 ["モルッカ（香料）諸島","島",128.0,-1.5,2,"クローブはこの島々だけの産物だった。その香りを求めて、ヨーロッパの大航海が始まった。"],
 ["ティモール島","島",125.3,-9.1,3,"白檀の産地。オランダとポルトガルが、東西に分け合った。"],
 ["バリ島","島",115.2,-8.4,3,"ジャワがイスラーム化したあとも、ヒンドゥー教の文化が受けつがれた。"],
@@ -321,13 +321,13 @@ window.stateExtra=(t,y)=>{const n=cleanName(t.n)||cleanName(t.sov),sv=cleanName(
   const seen=new Set(),caps=CAPITALS.filter(c=>(c[0]===n||c[0]===sv||(n.length>1&&c[0].startsWith(n))||(c[0].length>2&&n.startsWith(c[0])))&&c[1]<=(t.e||2026)&&c[2]>=(t.s||-4000)).sort((a,b)=>a[1]-b[1]).filter(c=>{const k=c[3]+c[1];if(seen.has(k))return false;seen.add(k);return true;}).slice(0,6);
   if(caps.length)h+=`<h4 class="sub-h">都</h4><ul class="chips">${caps.map(c=>`<li><button class="chip2" data-goyear="${Math.max(c[1],-3400)}" data-fly="${c[4]},${c[5]}"><b>${esc(c[3])}</b><small>${fmtYear(c[1])}〜${c[2]>=9999?"現在":fmtYear(c[2])}</small></button></li>`).join("")}</ul>`;
   if(MAPGL.on&&MAPGL.ready){const L=[];PEOPLE.forEach((p,i)=>{if(y<p[1]||y>p[2]||L.length>7)return;const w=prj(p[3],p[4]);const q=MAPGL.pick(w[0],w[1]);if(q&&cleanName(q.n)===cleanName(t.n))L.push(i);});
-    if(L.length)h+=`<h4 class="sub-h">このころの人物</h4><ul class="chips">${L.map(i=>`<li><button class="chip2 pp" data-person="${i}"><b>${esc(PEOPLE[i][0])}</b><small>${fmtYear(PEOPLE[i][1])}〜${fmtYear(PEOPLE[i][2])}</small></button></li>`).join("")}</ul>`;}
+    if(L.length)h+=`<h4 class="sub-h">このころの人物</h4><ul class="chips">${L.map(i=>`<li><button class="chip2 pp" data-person="${i}"><b>${esc(PEOPLE[i][0])}</b><small>${fmtYear(PEOPLE[i][1])}〜${PEOPLE[i][2]>=2026?"現在":fmtYear(PEOPLE[i][2])}</small></button></li>`).join("")}</ul>`;}
   if(typeof CHR!=="undefined"){const ids=new Set();CHR.L.forEach((l,i)=>{if(l[0]===n||(l[4]&&l[4].includes(n)))ids.add(i);});
     const a=t.s==null?-9999:t.s-12,b=t.e==null?9999:t.e+12;
     const L=EV.filter(e=>ids.has(CHR.E[e.t])&&e.y>=a&&e.y<=b).sort((p,q)=>Math.abs(p.y-y)-Math.abs(q.y-y)).slice(0,10).sort((p,q)=>p.y-q.y);
     if(L.length)h+=`<h4 class="sub-h">この国の主な出来事</h4><ul class="ev-list">${L.map(itemHTML).join("")}</ul>`;}
   return [top,h];};
 window.renderPersonInfo=I=>{const p=PEOPLE[I.person];ptitle.textContent="人物";const L=EV.filter(e=>e.y>=p[1]&&e.y<=p[2]).filter(e=>{const n=p[0].replace(/（.*?）|\d世/g,"");return (n.length>1&&(e.t+e.d).includes(n))||Math.hypot(e.lon-p[3],e.lat-p[4])<1.5;}).slice(0,8);
-  pbody.innerHTML=`<div class="det info"><div class="kind">人物</div><div class="head"><h3>${esc(p[0])}</h3></div><dl><dt>生きた時代</dt><dd><span class="years">${fmtYear(p[1])} 〜 ${fmtYear(p[2])}</span></dd></dl><p>${esc(p[5])}</p>${moreHTML("pp",p[0],"くわしく")}<div class="acts"><button class="btn primary" data-goyear="${Math.min(p[2],Math.max(p[1],Math.round((p[1]+p[2])/2)))}" data-fly="${p[3]},${p[4]}">この人の時代へ</button></div>${L.length?`<h4 class="sub-h">関係のある出来事</h4><ul class="ev-list">${L.map(itemHTML).join("")}</ul>`:""}</div>`;};
+  pbody.innerHTML=`<div class="det info"><div class="kind">人物</div><div class="head"><h3>${esc(p[0])}</h3></div><dl><dt>生きた時代</dt><dd><span class="years">${fmtYear(p[1])} 〜 ${p[2]>=2026?"現在":fmtYear(p[2])}</span></dd></dl><p>${esc(p[5])}</p>${moreHTML("pp",p[0],"くわしく")}<div class="acts"><button class="btn primary" data-goyear="${Math.min(p[2],Math.max(p[1],Math.round((p[1]+p[2])/2)))}" data-fly="${p[3]},${p[4]}">この人の時代へ</button></div>${L.length?`<h4 class="sub-h">関係のある出来事</h4><ul class="ev-list">${L.map(itemHTML).join("")}</ul>`:""}</div>`;};
 pbody.addEventListener("click",e=>{const b=e.target.closest("[data-person]");if(!b)return;sel={info:{person:+b.dataset.person}};update();pbody.scrollTop=0;});
 renderTerritory(true);applyView();
